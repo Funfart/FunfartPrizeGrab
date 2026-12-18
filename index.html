@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101326" />
+  <link rel="icon" href="data:," />
+  <title>Funfart Arcade — Prize RNG</title>
+
+  <!-- ethers v5 is used to match this single-file frontend's contract integration. -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+  <style>
+:root {
+  color-scheme: dark;
+  --bg:#100e1c; --panel:#1c192b; --panel2:#28243b; --text:#faf8ff;
+  --muted:#b5aec8; --accent:#c0ff57; --accent2:#82e8ef; --pink:#f78cce;
+  --good:#bfff71; --bad:#ff9baf; --border:rgba(224,214,255,.15);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-synthesis:none;
+}
+*{box-sizing:border-box} html,body{margin:0;width:100%;min-height:100%;color:var(--text)}
+body{background:radial-gradient(ellipse at 15% 0%,#332345 0%,transparent 48%),radial-gradient(ellipse at 95% 100%,#182c39 0%,transparent 45%),var(--bg);font-size:14px;overflow:hidden}
+button,input,select{font:inherit} button{cursor:pointer} button:disabled{cursor:not-allowed} button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex="0"]:focus-visible{outline:3px solid var(--accent2);outline-offset:3px}
+button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-decoration-thickness:1px;text-underline-offset:3px} h1,h2,h3,p{margin:0} h2{font-size:clamp(1.25rem,2vw,1.7rem);line-height:1.12;letter-spacing:-.035em} p{line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.small{font-size:.79rem;color:var(--muted);line-height:1.4}.hidden,[hidden]{display:none!important}
+#arcade{width:100%;height:100vh;height:100dvh;min-height:0}.app-shell{width:100%;height:100%;max-width:1660px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:clamp(8px,1.4vw,22px);gap:12px;min-width:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:3px 4px 7px;min-width:0}.brand{display:flex;gap:11px;align-items:center;flex-shrink:0;background:none;border:0;color:var(--text);text-align:left;padding:0}.brand-mark{display:grid;place-items:center;width:46px;height:46px;color:#20162d;background:var(--pink);border-radius:15px 6px 15px 6px;font-size:31px;box-shadow:4px 4px 0 #5c3455;transform:rotate(-5deg)}.brand-type{font-weight:1000;font-style:italic;letter-spacing:-.07em;line-height:.78;font-size:clamp(1.5rem,2.7vw,2.15rem)}.brand-type span{display:block;color:var(--accent);font-size:.42em;font-style:normal;letter-spacing:.34em;margin-top:6px}
+.wallet-hub,.wallet-actions,.wallet-indicators{display:flex;align-items:center;gap:8px;min-width:0}.wallet-indicators{align-items:flex-end;flex-direction:column;gap:3px;margin-right:4px}.network-tag{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:.78rem;font-weight:700}.wallet-address{font-size:.72rem;color:var(--muted);white-space:nowrap}.led,.activity-light,.machine-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#77718c;flex:0 0 auto}.led.online,.activity-light,.machine-dot{background:var(--accent);box-shadow:0 0 9px #bfff5777}
+.btn{border:1px solid transparent;border-radius:12px;min-height:42px;padding:10px 15px;background:var(--accent);color:#1c2410;font-weight:850;letter-spacing:-.015em;line-height:1.15;transition:background .16s,transform .16s,box-shadow .16s;overflow-wrap:anywhere}.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.07)}.btn:active:not(:disabled){transform:translateY(1px)}.btn.secondary{background:var(--panel2);border-color:var(--border);color:var(--text);box-shadow:none}.btn.primary{background:var(--accent);color:#1c2410;box-shadow:0 3px 0 #558522}.btn.danger{background:#ffafbb;color:#3c1023;box-shadow:0 3px 0 #9e475c}
+.scene{min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,.85fr);gap:12px}.stage-card,.console{min-width:0;min-height:0;border:1px solid var(--border);border-radius:22px;background:linear-gradient(150deg,#282137,#1a1829 72%);box-shadow:0 12px 34px #07061055}.stage-card{padding:clamp(10px,1.4vw,20px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px}.stage-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}.stage-name{flex-shrink:0;display:flex;flex-direction:column;gap:4px}.machine-title{font-size:clamp(1.15rem,2.1vw,1.8rem);font-weight:900;letter-spacing:-.055em}.stage-network{color:var(--accent2);font-size:clamp(.53rem,.75vw,.67rem);font-weight:800;letter-spacing:.09em}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;flex:1;max-width:480px}.stat{display:flex;flex-direction:column-reverse;gap:3px;padding:8px 10px;background:#130f20;border:1px solid #ffffff10;border-radius:11px;text-align:left;min-width:0}.stat strong{font-size:clamp(.86rem,1.45vw,1.22rem);line-height:1.1;overflow-wrap:anywhere}.stat span{font-size:clamp(.6rem,.8vw,.72rem);color:var(--muted);line-height:1.1}.stat:last-child strong{color:var(--accent2)}
+.machine{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ad7fdc80;border-radius:18px;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;background:radial-gradient(ellipse at 50% 60%,#60326666 0%,#211830 45%,#100e1d 87%);box-shadow:inset 0 0 0 4px #14101dc9,inset 0 0 60px #a36bf622,0 0 24px #8a55e211}.machine::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#ffffff04 1px,transparent 1px),linear-gradient(#ffffff04 1px,transparent 1px);background-size:28px 28px;mask-image:radial-gradient(ellipse,black,transparent 92%)}.machine-header{text-align:center;padding:clamp(9px,1.5vh,17px) 12px 0;min-width:0}.slot-label{color:var(--pink);font-size:.69rem;font-weight:850;letter-spacing:.16em;display:flex;align-items:center;justify-content:center;gap:8px}.signal{width:20px;height:8px;border-left:4px solid var(--pink);border-right:4px solid var(--pink);background:#ff9cd744;transform:skew(-20deg)}#reel{font-size:clamp(1.15rem,2.55vw,2.3rem);font-weight:1000;line-height:1;letter-spacing:-.055em;margin:7px 0 5px;overflow-wrap:anywhere}#reel-subtitle{font-size:clamp(.68rem,1.1vw,.84rem);line-height:1.25;overflow-wrap:anywhere}#reel.spinning{animation:flicker .12s infinite alternate}@keyframes flicker{from{opacity:.6}to{opacity:1}}
+.art-window{position:relative;min-height:0;display:grid;place-items:center;overflow:hidden;margin:0 8px 2px;isolation:isolate}.art-window::before{content:"";position:absolute;width:min(64%,340px);aspect-ratio:1;border:1px dashed #cfa2ff4d;border-radius:50%;box-shadow:0 0 0 18px #bd7bfa0d,0 0 0 35px #bd7bfa08;z-index:-1}.art-placeholder{display:grid;place-items:center;text-align:center;color:#e4a6fc88;font-weight:1000;font-style:italic;font-size:clamp(1.1rem,3.5vw,3rem);letter-spacing:-.08em;line-height:.82;gap:8px;text-shadow:0 4px 0 #271a39}.prize-emblem{font-style:normal;color:var(--accent);font-size:clamp(32px,11vh,108px);line-height:1;text-shadow:0 0 28px #c0ff5766}.art-window.has-art .art-placeholder{visibility:hidden}.arcade-stage-art{position:absolute;inset:0;width:100%;height:100%;padding:4px;object-fit:contain;z-index:1;filter:drop-shadow(0 0 15px #b48bff32);transition:opacity .25s ease,filter .25s ease,transform .25s ease}.arcade-stage-art.stage-active{animation:stagePulse .8s ease-in-out infinite alternate}@keyframes stagePulse{from{transform:scale(.985);filter:drop-shadow(0 0 12px #8b5cf655)}to{transform:scale(1.025);filter:drop-shadow(0 0 28px #82e8efa0)}}.machine.reward-mode .arcade-stage-art{opacity:.13;filter:blur(2px);transform:scale(.96)}.machine.reward-mode .art-placeholder{opacity:.1}
+.reward-slot{display:none;position:absolute;inset:4px;max-width:420px;margin:auto;z-index:4;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;border-radius:15px;border:1px solid var(--accent2);background:linear-gradient(145deg,#181e39ee,#382355ed);box-shadow:0 0 20px #82e8ef40}.reward-slot.visible{display:flex}.reward-slot::before,.reward-slot::after{flex-shrink:0;font-size:.61rem;letter-spacing:.11em;font-weight:850}.reward-slot::before{content:"NFT REWARD SLOT";color:var(--accent2)}.reward-slot::after{content:"REWARD CONFIRMED";color:var(--good)}.prize-image{display:block;width:100%;height:100%;min-height:0;flex:1;object-fit:contain;border-radius:10px;opacity:0}.prize-image.reward-drop{animation:rewardDrop .78s cubic-bezier(.18,.82,.28,1.18) forwards}@keyframes rewardDrop{0%{opacity:0;transform:translateY(-100px) scale(.28) rotate(-12deg)}65%{opacity:1;transform:translateY(4px) scale(1.06) rotate(3deg)}100%{opacity:1;transform:translateY(0) scale(1)}}.result-display:has(#result-title.hidden):has(#result-description.hidden){display:none}.result-display{border-top:1px solid var(--border);background:#100e1de8;padding:7px 12px;text-align:center;max-height:110px;overflow:auto;overscroll-behavior:contain}.result-display h2{font-size:1rem;color:var(--accent);overflow-wrap:anywhere}.result-display p{font-size:.76rem;margin-top:4px}.stage-caption{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.7rem;color:var(--muted);font-weight:700;letter-spacing:.035em}.stage-caption span:first-child{display:flex;align-items:center;gap:7px}
+.console{display:grid;grid-template-rows:auto minmax(0,1fr);padding:clamp(10px,1.35vw,20px);gap:12px;background:linear-gradient(160deg,#29243a,#1c192b)}.console-top{display:grid;gap:12px}.console-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}.console-heading h2{font-size:clamp(1.05rem,1.5vw,1.4rem);font-weight:850}.collection-button{font-size:.85rem;min-height:36px;padding:7px 10px;white-space:nowrap}.collection-button span{color:var(--accent2);margin-right:4px}.action-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:5px;background:#100e1c;border-radius:13px;border:1px solid #ffffff0d}.action-tab{border:1px solid transparent;border-radius:9px;display:flex;justify-content:center;align-items:center;gap:6px;padding:11px 4px;min-height:42px;font-size:clamp(.77rem,1.13vw,.95rem);font-weight:850;background:transparent;color:var(--muted)}.tab-icon{font-size:1.12em}.action-tab[aria-selected="true"]{background:#d7b2ff;color:#211330;box-shadow:0 2px 6px #0005}.action-tab:hover:not([aria-selected="true"]){background:#352942;color:var(--text)}
+.action-panel{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;min-height:0;min-width:0}.panel-body{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#76628f #1c192b;padding:2px 3px 4px 1px;display:flex;flex-direction:column;gap:10px;text-align:left}.panel-body>*{flex-shrink:0}.panel-kicker{font-size:.66rem;color:var(--pink);font-weight:850;text-transform:uppercase;letter-spacing:.13em}.panel-body h2{font-weight:900}.panel-body p{font-size:.86rem}.panel-actions{display:grid;gap:7px;min-width:0}.panel-actions .btn{width:100%;margin:0}.action-main{display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:clamp(.9rem,1.5vw,1.08rem);min-height:52px;padding:12px 16px}.action-main span{font-size:1.3em;line-height:1}.panel-actions .secondary{min-height:38px;font-size:.83rem}
+.mint-graphic{flex:1 1 85px;min-height:72px;max-height:240px;position:relative;overflow:hidden;display:grid;place-items:center;isolation:isolate;background:radial-gradient(ellipse,#7746aa54,transparent 75%);border:1px solid #ffffff0d;border-radius:15px}.mint-chip{width:clamp(74px,14vh,132px);aspect-ratio:1;display:grid;align-content:center;justify-items:center;border-radius:50%;border:5px dashed #6c4e8b;background:linear-gradient(145deg,#d0a2ff,#9569d7);color:#38234c;box-shadow:0 6px 0 #593e80,0 0 0 6px #bd8cf62e;transform:rotate(-12deg)}.mint-chip span{font-size:clamp(25px,5.5vh,54px);line-height:1}.mint-chip b{letter-spacing:.08em;font-size:.78rem}.mint-spark{position:absolute;color:var(--accent2);font-weight:900;font-size:1.5rem}.spark-a{left:17%;top:25%;color:var(--pink)}.spark-b{right:18%;bottom:25%}.spark-c{right:23%;top:14%;color:var(--accent)}.info-strip,.panel-note{padding:9px 11px;background:#131121;border:1px solid #ffffff10;border-radius:10px;line-height:1.4;color:var(--muted);font-size:.77rem!important;overflow-wrap:anywhere}.info-strip{display:flex;gap:7px;align-items:flex-start}.info-strip>span:first-child{color:var(--accent);font-size:.65rem;padding-top:2px}.info-strip code{font-size:.73rem;color:var(--accent2)}
+.redeem-showcase{display:grid;grid-template-columns:minmax(70px,104px) minmax(0,1fr);gap:11px;align-items:center}.redeem-art{position:relative;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#51376e,#262238);border:1px solid var(--border);border-radius:12px}.redeem-art span{font-size:2.5rem;color:#d6b4ff}.redeem-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#231c34;color:transparent}#redeem-prize-name{font-size:.94rem;overflow-wrap:anywhere}#redeem-prize-description{font-size:.76rem;max-height:90px;overflow:auto;margin-top:4px}.ticket-exchange{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:left;gap:7px;padding:9px;background:#151222;border:1px solid var(--border);border-radius:11px}.ticket-exchange div{display:grid;gap:3px;min-width:0}.ticket-exchange small,.ticket-exchange span{font-size:.68rem;color:var(--muted)}.ticket-exchange strong{font-size:.85rem;line-height:1.1;overflow-wrap:anywhere}.ticket-exchange b{color:var(--accent2)}#owned-ticket-count{color:var(--accent);font-weight:700}.warning{border-left:3px solid var(--pink);padding:7px 9px;background:#ff91be0c;border-radius:0 8px 8px 0;font-size:.8rem!important}.warning strong{color:#ffc4d8}.burn-form{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px}.burn-field{display:grid;gap:5px;min-width:0}.burn-field label{font-size:.75rem;color:var(--muted);font-weight:700}.burn-field input,.burn-field select{width:100%;min-width:0;min-height:42px;border:1px solid var(--border);border-radius:9px;background:#100e1c;color:var(--text);padding:8px;font-size:.81rem}.burn-summary{padding:10px 11px;border:1px solid #bfff5733;border-radius:11px;background:#a8e84b09;display:grid;gap:5px;overflow-wrap:anywhere}.burn-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-top:3px;font-size:.75rem}.burn-total strong{font-size:1.1rem;color:var(--accent)}
+.activity-bar{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 13px;background:#151323;border:1px solid var(--border);border-radius:12px;min-height:44px}.activity-label{display:flex;align-items:center;gap:7px;font-size:.65rem;font-weight:850;letter-spacing:.12em;color:var(--muted);white-space:nowrap}.status{color:var(--muted);font-size:.79rem;line-height:1.35;max-height:62px;overflow:auto;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#76628f transparent}.status.error{color:var(--bad)}.status.success{color:var(--good)}.status a{color:var(--accent2);margin-top:0!important}#contract-link{font-size:.75rem;white-space:nowrap;color:var(--accent2)}
+#confetti-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999}.container#start-screen{position:fixed;inset:0;margin:0;width:100%;height:100%;border:0;background:#130f22;color:var(--text);overflow:hidden;display:grid;place-items:center;z-index:10000}#start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.85}.start-text{position:absolute;inset:0;background:linear-gradient(0deg,#100e1ce0,transparent 55%);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:16px;padding:10vh 12px;font-size:clamp(1.8rem,6vw,4rem);letter-spacing:-.045em;font-weight:1000;text-shadow:0 3px 16px #000}.start-cta{font-size:1rem;letter-spacing:0;background:var(--accent);color:#1c2410;text-shadow:none;padding:13px 22px;border-radius:12px}
+.collection-modal{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:clamp(8px,3vw,36px);background:#090612c9;backdrop-filter:blur(7px)}.collection-dialog{width:min(100%,920px);height:min(85dvh,650px);min-height:0;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr);border:1px solid #af7fda88;border-radius:20px;background:#201a30;box-shadow:0 28px 90px #000b;text-align:left}.collection-dialog-header{display:flex;justify-content:space-between;align-items:center;padding:17px 20px 12px;gap:10px}.collection-dialog-header h2{margin-top:4px}.collection-close{min-width:42px;height:42px;font-size:1.5rem;padding:0}.collection-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0 16px 10px;min-width:0}.collection-tab{border:1px solid var(--border);border-radius:10px;background:#171323;color:var(--muted);font-weight:750;text-align:center;min-height:40px;padding:8px}.collection-tab[aria-selected="true"]{background:#d7b2ff;color:#211330;border-color:#d7b2ff}.collection-tab-panel{min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:8px 16px 14px;overflow:hidden}.collection-help{font-size:.8rem}.prize-grid{min-height:0;min-width:0;display:grid;grid-template-columns:repeat(var(--collection-cols,3),minmax(0,1fr));gap:10px;overflow:auto;overscroll-behavior:contain;align-content:stretch}.prize-grid>p{grid-column:1/-1;align-self:center;text-align:center;padding:16px;font-size:.95rem}.prize-card{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;padding:10px;background:#130f20;border:1px solid var(--border);border-radius:13px;scrollbar-width:thin;scrollbar-color:#76628f transparent}.prize-card img{width:100%!important;aspect-ratio:auto!important;max-height:48%;min-height:65px;flex-shrink:1;object-fit:contain!important}.prize-card strong{font-size:.94rem;font-weight:850;overflow-wrap:anywhere;margin-bottom:6px;color:var(--text)}.prize-card small{font-size:.75rem;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}.pagination{display:flex;justify-content:space-between;align-items:center;gap:6px}.pagination .btn{font-size:.8rem;min-height:39px;padding:8px 10px}.page-label{font-size:.78rem;color:var(--muted);text-align:center}
+@media(max-width:1100px){.stage-top{flex-direction:column;align-items:stretch;gap:7px}.stage-name{flex-direction:row;align-items:baseline;justify-content:space-between}.stats{max-width:none}.scene{grid-template-columns:minmax(0,1.2fr) minmax(310px,.9fr)}}
+@media(max-width:740px){.app-shell{padding:8px;gap:7px}.topbar{gap:7px;padding:3px 1px}.brand-mark{width:33px;height:33px;border-radius:11px 5px 11px 5px;font-size:23px;box-shadow:3px 3px 0 #5c3455}.brand{gap:6px}.brand-type{font-size:1.38rem}.wallet-hub{flex-direction:column;align-items:flex-end;gap:4px}.wallet-indicators{flex-direction:row;align-items:center;gap:7px;margin:0;flex-wrap:wrap;justify-content:flex-end}.network-tag,.wallet-address{font-size:.61rem}.wallet-actions{gap:5px}.wallet-actions .btn{min-height:34px;padding:6px 8px;font-size:.69rem;border-radius:9px}.scene{grid-template-columns:1fr;grid-template-rows:minmax(0,.85fr) minmax(0,1.15fr);gap:7px}.stage-card,.console{border-radius:14px;padding:8px;gap:6px}.stage-top{gap:5px}.stage-name{gap:4px}.machine-title{font-size:1.03rem}.stage-network{font-size:.54rem}.stats{gap:4px}.stat{padding:5px 8px;border-radius:7px;gap:2px}.stat strong{font-size:.9rem}.stat span{font-size:.62rem}.machine{border-radius:12px;gap:3px}.machine-header{padding:6px 7px 0}.slot-label{font-size:.56rem;letter-spacing:.12em}.signal{height:6px;width:15px;border-width:3px}#reel{font-size:1.15rem;margin:4px 0 3px}#reel-subtitle{font-size:.65rem}.art-window{margin:0 4px 2px}.prize-emblem{font-size:clamp(20px,5vh,44px)}.art-placeholder{font-size:1rem;gap:3px}.stage-caption{font-size:.56rem}.stage-caption .machine-dot{width:5px;height:5px}.result-display{max-height:65px;padding:4px 6px}.result-display h2{font-size:.79rem}.result-display p{font-size:.66rem}.console-top{gap:6px}.console-heading h2{font-size:1rem}.collection-button{font-size:.75rem;min-height:30px;padding:5px 8px}.action-tabs{padding:3px;gap:4px;border-radius:10px}.action-tab{padding:7px 4px;min-height:34px;font-size:.8rem;border-radius:7px}.action-panel{gap:6px}.panel-body{gap:6px;padding:1px 2px}.panel-body h2{font-size:1.25rem}.panel-kicker{font-size:.6rem}.panel-body p{font-size:.78rem}.panel-actions{gap:5px}.action-main{min-height:40px;padding:8px 11px;font-size:.89rem;border-radius:10px}.panel-actions .secondary{min-height:32px;padding:6px 8px;font-size:.76rem;border-radius:9px}.mint-graphic{min-height:48px;max-height:100px;flex-basis:55px}.mint-chip{width:65px;border-width:3px}.mint-chip span{font-size:24px}.mint-chip b{font-size:.61rem}.info-strip,.panel-note{padding:6px 8px;font-size:.71rem!important}.redeem-showcase{grid-template-columns:76px 1fr;gap:8px}.redeem-art{border-radius:9px}.ticket-exchange{padding:6px}.burn-form{grid-template-columns:minmax(0,1fr) 75px}.burn-field input,.burn-field select{min-height:36px}.burn-summary{padding:7px}.activity-bar{gap:7px;padding:6px 8px;min-height:37px;border-radius:9px}.activity-label{font-size:.54rem;letter-spacing:.07em;gap:4px}.activity-light{width:6px;height:6px}.status{font-size:.68rem;max-height:39px}.activity-bar #contract-link{font-size:.66rem}.collection-dialog{height:min(90dvh,650px);border-radius:14px}.collection-dialog-header{padding:12px}.collection-tabs{padding:0 9px 6px}.collection-tab-panel{padding:6px 9px 10px;gap:7px}.prize-grid{gap:7px}.prize-card{padding:7px}.prize-card strong{font-size:.82rem}.prize-card small{font-size:.72rem}.pagination .btn{padding:6px 7px;font-size:.72rem;min-height:33px}}
+@media(max-width:365px){.wallet-indicators .wallet-address{white-space:normal;text-align:right}.brand-type{font-size:1.14rem}.brand-mark{width:28px;height:28px;font-size:20px}.wallet-actions .btn{font-size:.65rem;padding:5px 6px}.stage-network{letter-spacing:0}.activity-label span:last-child{display:none}}
+@media(max-height:700px) and (min-width:741px){.app-shell{padding:9px;gap:8px}.stage-card,.console{padding:10px;gap:8px}.console-top{gap:8px}.panel-body{gap:7px}.mint-chip{width:85px}.action-main{min-height:43px}.panel-actions .secondary{min-height:34px}.result-display{max-height:78px}.topbar .brand-mark{width:38px;height:38px;font-size:26px}.topbar .brand-type{font-size:1.65rem}}
+@media(max-height:650px) and (max-width:740px){.scene{grid-template-rows:minmax(0,.86fr) minmax(0,1.14fr)}.stage-caption{display:none}.stage-card{grid-template-rows:auto minmax(0,1fr)}.mint-graphic{display:none}.panel-body{gap:5px}.panel-body h2{font-size:1.1rem}.console-heading h2{font-size:.9rem}.machine-header{padding-top:4px}.slot-label{display:none}.art-window::before{width:48%}.stat{padding:4px 6px}.machine-title{font-size:.92rem}}
+@media(max-height:440px) and (min-width:600px){.scene{grid-template-columns:minmax(0,1fr) minmax(260px,1fr);grid-template-rows:minmax(0,1fr)}.app-shell{padding:5px;gap:5px}.topbar{padding:0}.wallet-hub{flex-direction:row}.stage-caption,.mint-graphic{display:none}.stage-card{grid-template-rows:auto minmax(0,1fr)}.stage-top{gap:3px}.console-heading h2{font-size:.9rem}.console-top{gap:5px}.action-tab{min-height:30px;padding:5px}.console,.stage-card{padding:6px;gap:6px}.activity-bar{min-height:28px;padding:4px 7px}.status{max-height:28px}.panel-actions .btn{min-height:31px;padding:6px 9px}.panel-body{gap:4px}.panel-body h2{font-size:1.05rem}}
+@media(max-height:340px),(max-width:280px){body{overflow:auto}#arcade{height:680px}.app-shell{height:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}}
+    .art-window:not(.has-art) .arcade-stage-art{visibility:hidden}.console-tools{display:flex;align-items:center;gap:6px}.refresh-button{min-width:36px;min-height:36px;padding:5px 9px;font-size:1.2rem;line-height:1}.redeem-art img:not([src]){display:none}#reel{max-height:2.1em;overflow:auto;scrollbar-width:thin}
+    @media(max-height:650px) and (max-width:740px){.scene:has(.machine.reward-mode){grid-template-rows:minmax(0,1.08fr) minmax(0,.92fr)}.result-display{max-height:42px}.machine.reward-mode #reel{font-size:1rem}}
+    @media(max-width:740px){.refresh-button{min-width:31px;min-height:30px;padding:4px 6px;font-size:1rem}.console-tools{gap:4px}}
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+  <button class="container hidden" id="start-screen" type="button" aria-label="Enter Funfart Arcade">
+    <img id="start-bg" src="https://bafybeicfz5jvafr6x7lqyjxkz2xwn5y565vzmlgl46hbrqjlpdcehtmjla.ipfs.dweb.link/" alt="Funfart Arcade start screen" />
+    <span class="start-text"><span>FUNFART ARCADE</span><span class="start-cta">Enter arcade <span aria-hidden="true">↗</span></span></span>
+  </button>
+
+  <main id="arcade">
+    <div class="app-shell" id="app-shell">
+      <header class="topbar">
+        <button class="brand" id="show-title-screen" type="button" aria-label="Funfart Arcade title artwork" title="View title artwork">
+          <span class="brand-mark" aria-hidden="true">✳</span><span class="brand-type">FUNFART<span>ARCADE</span></span>
+        </button>
+        <div class="wallet-hub">
+          <div class="wallet-indicators" aria-label="Wallet connection status">
+            <span class="network-tag"><i class="led" id="network-led" aria-hidden="true"></i><span id="network-label">Not connected</span></span>
+            <span class="wallet-address" id="wallet-label">Wallet: disconnected</span>
+          </div>
+          <div class="wallet-actions">
+            <button class="btn secondary" id="connect-wc" type="button">WalletConnect</button>
+            <button class="btn primary" id="connect-injected" type="button">Connect Wallet</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="scene">
+        <section class="stage-card" aria-label="Prize machine and live contract statistics">
+          <div class="stage-top">
+            <div class="stage-name"><span class="machine-title">Prize Grab</span><span class="stage-network">BASE SEPOLIA · TESTNET</span></div>
+            <div class="stats">
+              <div class="stat"><span>Mint price</span><strong id="price-value">—</strong></div>
+              <div class="stat"><span>Prize types</span><strong id="inventory-value">—</strong></div>
+              <div class="stat"><span>Arcade status</span><strong id="state-value">—</strong></div>
+            </div>
+          </div>
+          <div class="machine" aria-live="polite">
+            <div class="machine-header">
+              <div class="slot-label"><span class="signal" aria-hidden="true"></span> PRIZE GENERATOR</div>
+              <div id="reel">READY WHEN YOU ARE</div>
+              <div id="reel-subtitle" class="small">Connect a wallet to load live prize inventory.</div>
+            </div>
+            <div class="art-window" id="art-window">
+              <div class="art-placeholder" aria-hidden="true"><div class="prize-emblem">✦</div><div>PRIZE<br>GRAB</div></div>
+              <img id="arcade-stage-art" class="arcade-stage-art" src="https://bafybeieyxdfrqkq3bmps6uecrqkejtpgpqooqmvyk4oukkn4zpizjlnepe.ipfs.dweb.link/" alt="Funfart Arcade prize generator idle artwork" />
+              <div id="reward-slot" class="reward-slot" aria-live="polite" aria-label="Confirmed NFT reward slot">
+                <img id="prize-image" class="prize-image" alt="Minted prize artwork" />
+              </div>
+            </div>
+            <div class="result-display">
+              <h2 id="result-title" class="hidden"></h2>
+              <p id="result-description" class="hidden"></p>
+            </div>
+          </div>
+          <div class="stage-caption"><span><span class="machine-dot" aria-hidden="true"></span> Contract-selected rewards</span><span>ERC-1155</span></div>
+        </section>
+
+        <aside class="console" aria-label="Arcade controls">
+          <div class="console-top">
+            <div class="console-heading"><h2>Play &amp; collect</h2><div class="console-tools"><button class="btn secondary refresh-button" id="refresh-btn" type="button" aria-label="Refresh prizes" title="Refresh prizes">↻</button><button class="btn secondary collection-button" id="open-collection-modal" type="button" aria-haspopup="dialog" aria-controls="collection-modal"><span aria-hidden="true">▦</span> Collection</button></div></div>
+            <div class="action-tabs" role="tablist" aria-label="Arcade actions">
+              <button class="action-tab" id="action-mint" type="button" role="tab" aria-selected="true" aria-controls="panel-mint" tabindex="0"><span class="tab-icon" aria-hidden="true">✦</span> Grab</button>
+              <button class="action-tab" id="action-redeem" type="button" role="tab" aria-selected="false" aria-controls="panel-redeem" tabindex="-1"><span class="tab-icon" aria-hidden="true">▱</span> Redeem</button>
+              <button class="action-tab" id="action-burn" type="button" role="tab" aria-selected="false" aria-controls="panel-burn" tabindex="-1"><span class="tab-icon" aria-hidden="true">↻</span> Recycle</button>
+            </div>
+          </div>
+
+          <section class="action-panel mint-panel" id="panel-mint" role="tabpanel" aria-labelledby="action-mint">
+            <div class="panel-body" tabindex="0" aria-label="Action details">
+              <div class="panel-kicker">Random prize</div>
+              <h2>Ready to grab?</h2>
+              <p>Mint a surprise NFT from the live prize pool. The smart contract selects the winning token, not the animated reel.</p>
+              <div class="mint-graphic" aria-hidden="true"><span class="mint-chip"><span>✦</span><b>GRAB</b></span><span class="mint-spark spark-a">✳</span><span class="mint-spark spark-b">+</span><span class="mint-spark spark-c">✦</span></div>
+              <div class="info-strip"><span aria-hidden="true">●</span><span>Reveal after the confirmed <code>PrizeMinted</code> event.</span></div>
+            </div>
+            <div class="panel-actions"><button class="btn primary action-main" id="mint-btn" disabled>Mint Random Prize <span aria-hidden="true">↗</span></button></div>
+          </section>
+
+          <section class="action-panel redeem-panel hidden" id="panel-redeem" role="tabpanel" aria-labelledby="action-redeem" hidden>
+            <div class="panel-body" tabindex="0" aria-label="Action details">
+              <div class="panel-kicker">Ticket redemption</div>
+              <h2 id="redeem-heading">Redeem a prize</h2>
+              <div class="redeem-showcase">
+                <div class="redeem-art"><span aria-hidden="true">✦</span><img id="redeem-prize-image" alt="Current ticket redemption prize artwork" src="https://bafybeieyxdfrqkq3bmps6uecrqkejtpgpqooqmvyk4oukkn4zpizjlnepe.ipfs.dweb.link/" /></div>
+                <div><strong id="redeem-prize-name">Current Prize · #11</strong><p id="redeem-prize-description" class="small">Loading prize metadata…</p></div>
+              </div>
+              <div class="ticket-exchange"><div><small>Give · Token #10</small><strong>1 $BESTY Buck</strong><span>10 points</span></div><b aria-hidden="true">→</b><div><small>Receive · Token #11</small><strong>1 Current Prize</strong><span>ERC-1155</span></div></div>
+              <p class="small">Your ticket is recycled to the configured reserve wallet in the same transaction.</p>
+              <p id="owned-ticket-count" class="small redeem-note" aria-live="polite">Owned $BESTY Bucks: connect wallet to check balance.</p>
+              <p id="redeem-note" class="panel-note" role="status">Connect your wallet to check ticket balance and redemption eligibility.</p>
+            </div>
+            <div class="panel-actions"><button class="btn primary action-main" id="redeem-btn" disabled>Redeem 1 $BESTY Buck <span aria-hidden="true">↗</span></button></div>
+          </section>
+
+          <section class="action-panel burn-panel hidden" id="panel-burn" role="tabpanel" aria-labelledby="action-burn" hidden>
+            <div class="panel-body" tabindex="0" aria-label="Action details">
+              <div class="panel-kicker">Prize recycling</div>
+              <h2 id="burn-heading">Burn a prize</h2>
+              <p class="warning"><strong>Permanent action.</strong> Burn an owned prize NFT for its contract-configured ticket reward. Burned prizes cannot be recovered.</p>
+              <div class="burn-form">
+                <div class="burn-field"><label for="burn-prize-select">Choose owned prize</label><select id="burn-prize-select" disabled><option value="">Connect wallet to load owned prizes</option></select></div>
+                <div class="burn-field"><label for="burn-amount">Quantity</label><input id="burn-amount" type="number" min="1" step="1" value="1" inputmode="numeric" disabled /></div>
+              </div>
+              <div class="burn-summary" aria-live="polite"><div id="burn-owned" class="small">Owned: —</div><div id="burn-rate" class="small">Ticket reward: checking contract…</div><div class="burn-total"><span>You will receive</span><strong id="burn-total">— tickets</strong></div></div>
+              <p id="burn-note" class="panel-note" role="status">Connect your wallet to check burn eligibility.</p>
+            </div>
+            <div class="panel-actions"><button class="btn danger action-main" id="burn-btn" disabled>Burn Prize &amp; Receive Tickets <span aria-hidden="true">↗</span></button></div>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="activity-bar">
+        <div class="activity-label"><span class="activity-light" aria-hidden="true"></span> <span>ACTIVITY</span></div>
+        <div id="status" class="status" role="status" tabindex="0">Connect a wallet to read live prize inventory.</div>
+        <a id="contract-link" href="https://sepolia.basescan.org/address/0xd373e3b1574013C29bBE9286C7968039a8bC0cA5" target="_blank" rel="noopener noreferrer">Contract ↗</a>
+      </footer>
+    </div>
+
+    <div id="collection-modal" class="collection-modal hidden" role="dialog" aria-modal="true" aria-labelledby="collection-modal-title" aria-hidden="true">
+      <div class="collection-dialog" role="document">
+        <div class="collection-dialog-header"><div><div class="panel-kicker">Collection browser</div><h2 id="collection-modal-title">Prizes &amp; Your NFTs</h2></div><button class="btn secondary collection-close" id="close-collection-modal" type="button" aria-label="Close collection browser">×</button></div>
+        <div class="collection-tabs" role="tablist" aria-label="Collection views"><button class="collection-tab" id="tab-available-prizes" type="button" role="tab" aria-selected="true" aria-controls="panel-available-prizes" tabindex="0">Available Prizes</button><button class="collection-tab" id="tab-your-nfts" type="button" role="tab" aria-selected="false" aria-controls="panel-your-nfts" tabindex="-1">Your NFTs</button></div>
+        <section id="panel-available-prizes" class="collection-tab-panel" role="tabpanel" aria-labelledby="tab-available-prizes"><p class="small collection-help">Live inventory from the proxy · balances reflect the connected wallet.</p><div id="prize-grid" class="prize-grid"><p class="small empty-state">Connect a wallet to load live prize inventory.</p></div><div class="pagination" data-grid="prize-grid"><button class="btn secondary" data-page="prev" type="button">← Previous</button><span class="page-label" aria-live="polite">No prizes loaded</span><button class="btn secondary" data-page="next" type="button">Next →</button></div></section>
+        <section id="panel-your-nfts" class="collection-tab-panel hidden" role="tabpanel" aria-labelledby="tab-your-nfts" hidden><p class="small collection-help">ERC-1155 balances in the connected wallet.</p><div id="wallet-inventory" class="prize-grid"></div><div class="pagination" data-grid="wallet-inventory"><button class="btn secondary" data-page="prev" type="button">← Previous</button><span class="page-label" aria-live="polite">No NFTs loaded</span><button class="btn secondary" data-page="next" type="button">Next →</button></div></section>
+      </div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+
+  // ==========================================================
+  // REQUIRED CONFIGURATION
+  // 1) Replace CONTRACT_ADDRESS with the deployed PROXY address.
+  // 2) Create a WalletConnect/Reown project ID and paste it below
+  //    if you want QR/deep-link WalletConnect support.
+  // 3) This sample targets Base Sepolia. Change chain config only
+  //    after deploying and testing the correct contract on Base.
+  // ==========================================================
+  const CONTRACT_ADDRESS = "0xd373e3b1574013C29bBE9286C7968039a8bC0cA5";
+  const WALLETCONNECT_PROJECT_ID = "eb26b345632b5cdd09fd1dd2ad8f974e";
+
+  const CHAIN_ID = 84532;
+  const CHAIN_HEX = "0x14a34";
+  const CHAIN_NAME = "Base Sepolia";
+  const RPC_URL = "https://sepolia.base.org";
+  const EXPLORER_TX = "https://sepolia.basescan.org/tx/";
+
+  // IPFS content is retrieved and CID-verified in the browser with Helia Verified Fetch.
+  // This removes direct dependence on the account-limited Pinata gateway and avoids
+  // treating unverified gateway JSON/images as trusted content.
+  // Use Helia's HTTP-only transport with trustless gateways. This retains CID
+  // verification while avoiding the default parallel Bitswap/gateway retrieval
+  // race implicated by the ReadableStream "Cannot cancel a locked stream" error.
+  // These imports are loaded once and the resulting Helia/verified-fetch instance
+  // is reused for the lifetime of this page.
+  const verifiedFetchReady = (async () => {
+    const [verifiedModule, heliaModule, heliaHttpModule] = await Promise.all([
+      import("https://esm.sh/@helia/verified-fetch@8.1.2?bundle"),
+      //import("https://esm.sh/@helia/verified-fetch@7.2.16?bundle"),
+      import("https://esm.sh/helia?bundle"),
+      import("https://esm.sh/@helia/http?bundle")
+    ]);
+
+    if (typeof verifiedModule.createVerifiedFetch !== "function") {
+      throw new Error("@helia/verified-fetch did not expose createVerifiedFetch().");
+    }
+    if (typeof heliaModule.createHeliaLight !== "function" ||
+        typeof heliaHttpModule.withHTTP !== "function") {
+      throw new Error("Helia HTTP transport modules did not expose the expected APIs.");
+    }
+
+    const helia = await heliaHttpModule.withHTTP(
+      await heliaModule.createHeliaLight(),
+      {
+        delegatedRouters: ["https://delegated-ipfs.dev"],
+        recursiveGateways: ["https://trustless-gateway.link"]
+      }
+    );
+
+    const fetchVerified = await verifiedModule.createVerifiedFetch(helia);
+    if (typeof fetchVerified !== "function") {
+      throw new Error("createVerifiedFetch() did not return a fetch function.");
+    }
+    return fetchVerified;
+  })();
+
+  // Serialize complete page-level requests and share duplicate CID/path requests.
+  // The HTTP-only Helia configuration above is the transport-level change; this
+  // queue remains useful for avoiding redundant concurrent work in the UI.
+  let verifiedFetchQueue = Promise.resolve();
+  const verifiedFetchInflight = new Map();
+  const verifiedContentCache = new Map();
+  const VERIFIED_CONTENT_CACHE_LIMIT = 16;
+
+  function cacheVerifiedContent(key, value) {
+    if (verifiedContentCache.has(key)) verifiedContentCache.delete(key);
+    verifiedContentCache.set(key, value);
+    while (verifiedContentCache.size > VERIFIED_CONTENT_CACHE_LIMIT) {
+      verifiedContentCache.delete(verifiedContentCache.keys().next().value);
+    }
+  }
+
+  const imageObjectUrls = new WeakMap();
+  // Fixed showcase/redeem target requested for this ticket trade.
+  const REDEEM_PRIZE_TOKEN_ID = "11";
+  const REDEEM_TICKET_TOKEN_ID = "10";
+  const REDEEM_TICKET_AMOUNT = 1;
+  const REDEEM_TICKET_VALUE_REQUIRED = 10;
+  const REDEEM_POINTS_REQUIRED = 10;
+  const REDEEM_PRIZE_METADATA_URI = "ipfs://bafybeiblc7vvpbjelkmv4nkeuuo4gupzotj5ey6ajibss5tgomdm5tv4du/11.json";
+
+  // Arcade assets are addressed by CID and resolved through public IPFS gateways.
+  const ARCADE_ART = "ipfs://bafybeieyxdfrqkq3bmps6uecrqkejtpgpqooqmvyk4oukkn4zpizjlnepe";
+  const ARCADE_PENDING_GIF = "ipfs://bafybeifvweq3mhwdtmlgwhxycyrre5flwcqnsbmvfcxkc3c6culq3t6bhm";
+  const ARCADE_SELECT_GIF = "ipfs://bafybeigu622t77vxvqr6zjcedwld4aokw6hajezvap6c6wh23htqr7o3z4";
+
+  // ABI matches the FunfartArcadePrize contract generated in the previous step.
+  const CONTRACT_ABI = [
+    "function mint() external payable",
+    "function mintInfo() view returns (uint256 price, bool isPaused, uint256 availableWeightTotal, uint256 registeredPrizes)",
+    "function prizeCount() view returns (uint256)",
+    "function prizeIdAt(uint256 index) view returns (uint256)",
+    "function getPrize(uint256 tokenId) view returns (string metadataURI, uint256 maxSupply, uint256 minted, uint256 remaining, uint256 weight, bool active)",
+    "function uri(uint256 tokenId) view returns (string)",
+    "function balanceOf(address account, uint256 id) view returns (uint256)",
+    "function balanceOfBatch(address[] accounts, uint256[] ids) view returns (uint256[])",
+    "function ticketTypes(uint256 tokenId) view returns (uint256 value, bool enabled, bool exists)",
+    "function prizeRedemptionCost(uint256 prizeTokenId) view returns (uint256)",
+    "function ticketReserve() view returns (address)",
+    "function redeem(uint256[] ticketIds, uint256[] amounts, uint256 prizeTokenId) external",
+    "function prizeBurnTicketId(uint256 prizeTokenId) view returns (uint256)",
+    "function prizeBurnTicketsPerUnit(uint256 prizeTokenId) view returns (uint256)",
+    "function burnPrizeForTickets(uint256 prizeTokenId, uint256 amount) external",
+    "function walletMintCount(address) view returns (uint256)",
+    "event PrizeMinted(address indexed recipient, uint256 indexed tokenId, uint256 indexed mintNumber, uint256 pricePaid)",
+    "event TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value)",
+    "event TransferBatch(address indexed operator, address indexed from, address indexed to, uint256[] ids, uint256[] values)",
+    "event URI(string value, uint256 indexed id)"
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  let provider = null;
+  let readProvider = null;
+  let readContract = null;
+  let signer = null;
+  let contract = null;
+  let activeWalletProvider = null;
+  let refreshPromise = null;
+  const walletProvidersWithListeners = new WeakSet();
+  let isBusy = false;
+  let prizeCache = [];
+  // Session-level caches prevent repeated Pinata/IPFS fetches during routine contract refreshes.
+  const metadataCache = new Map();
+  const metadataInflight = new Map();
+  const metadataRetryAfter = new Map();
+  const failedImageUrls = new Set();
+  let lastMintedTokenId = null;
+  let spinTimer = null;
+  let refreshDebounceTimer = null;
+  let autoRefreshTimer = null;
+  let lastLoadedWallet = null;
+
+  const startScreen = $("start-screen");
+  const arcade = $("arcade");
+  const statusEl = $("status");
+  const mintButton = $("mint-btn");
+  const redeemButton = $("redeem-btn");
+  const burnButton = $("burn-btn");
+  const connectInjectedButton = $("connect-injected");
+  const connectWCButton = $("connect-wc");
+
+  function getReadContract() {
+    if (!readProvider) {
+      readProvider = new ethers.providers.JsonRpcProvider(RPC_URL, CHAIN_ID);
+    }
+    if (!readContract) readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, readProvider);
+    return readContract;
+  }
+
+  function setStatus(message, kind = "") {
+    statusEl.textContent = message;
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function setBusy(busy) {
+    isBusy = busy;
+    mintButton.disabled = busy || !contract || $("state-value").textContent !== "Open" ||
+      !prizeCache.some(p => p.active && p.weight > 0 && p.remaining > 0);
+    if (redeemButton) redeemButton.disabled = busy || !contract;
+    if (burnButton) burnButton.disabled = busy || !contract || !signer;
+    connectInjectedButton.disabled = busy;
+    connectWCButton.disabled = busy;
+    $("refresh-btn").disabled = busy;
+  }
+
+  function shortAddress(address) {
+    return address ? address.slice(0, 6) + "…" + address.slice(-4) : "disconnected";
+  }
+
+  function assertConfigured() {
+    if (!window.ethers) throw new Error("ethers.js did not load. Check your connection or CDN access.");
+    if (!ethers.utils.isAddress(CONTRACT_ADDRESS)) {
+      throw new Error("Configure CONTRACT_ADDRESS with the deployed FunfartArcadePrize PROXY address.");
+    }
+    if (CONTRACT_ADDRESS.toLowerCase() === ethers.constants.AddressZero) {
+      throw new Error("CONTRACT_ADDRESS cannot be the zero address.");
+    }
+  }
+
+  async function ensureBaseSepolia(rawProvider) {
+    const chainIdHex = await rawProvider.request({ method: "eth_chainId" });
+    if (Number(chainIdHex) === CHAIN_ID) return;
+
+    try {
+      await rawProvider.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: CHAIN_HEX }]
+      });
+    } catch (switchError) {
+      if (switchError && switchError.code === 4902) {
+        await rawProvider.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: CHAIN_HEX,
+            chainName: CHAIN_NAME,
+            nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+            rpcUrls: [RPC_URL],
+            blockExplorerUrls: ["https://sepolia.basescan.org"]
+          }]
+        });
+      } else {
+        throw switchError;
+      }
+    }
+
+    const confirmed = await rawProvider.request({ method: "eth_chainId" });
+    if (Number(confirmed) !== CHAIN_ID) {
+      throw new Error("Please switch your wallet to Base Sepolia (chain ID 84532).");
+    }
+  }
+
+  async function attachWallet(rawProvider) {
+    assertConfigured();
+    await ensureBaseSepolia(rawProvider);
+
+    if (contract) {
+      try { contract.removeAllListeners(); } catch (_) {}
+    }
+    activeWalletProvider = rawProvider;
+    provider = new ethers.providers.Web3Provider(rawProvider, "any");
+    signer = provider.getSigner();
+    contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+    getReadContract();
+
+    const address = await signer.getAddress();
+    lastLoadedWallet = address;
+    installContractListeners();
+    const code = await getReadContract().provider.getCode(CONTRACT_ADDRESS);
+    if (!code || code === "0x") throw new Error("No contract bytecode found at the configured proxy address on Base Sepolia. Check the network and proxy address.");
+    $("wallet-label").textContent = "Wallet: " + shortAddress(address);
+    $("network-label").textContent = CHAIN_NAME;
+    $("network-led").classList.add("online");
+
+    if (rawProvider.on && !walletProvidersWithListeners.has(rawProvider)) {
+      walletProvidersWithListeners.add(rawProvider);
+      rawProvider.on("accountsChanged", async (accounts) => {
+        if (!accounts || !accounts.length) {
+          disconnectUI();
+          return;
+        }
+        try {
+          if (contract) {
+            try { contract.removeAllListeners(); } catch (_) {}
+          }
+          provider = new ethers.providers.Web3Provider(rawProvider, "any");
+          signer = provider.getSigner();
+          contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+          getReadContract();
+          lastLoadedWallet = accounts[0];
+          installContractListeners();
+          $("wallet-label").textContent = "Wallet: " + shortAddress(accounts[0]);
+          await refreshArcade();
+        } catch (e) {
+          setStatus(errorMessage(e), "error");
+        }
+      });
+      rawProvider.on("chainChanged", () => window.location.reload());
+    }
+
+    await refreshArcade();
+    setStatus("Wallet connected. Prize inventory loaded from the contract.", "success");
+  }
+
+  async function connectInjected() {
+    try {
+      assertConfigured();
+      if (!window.ethereum) {
+        throw new Error("No browser wallet detected. Install MetaMask or use WalletConnect.");
+      }
+      await window.ethereum.request({ method: "eth_requestAccounts" });
+      await attachWallet(window.ethereum);
+    } catch (e) {
+      setStatus(errorMessage(e), "error");
+    }
+  }
+
+  async function connectWalletConnect() {
+    try {
+      assertConfigured();
+      if (!WALLETCONNECT_PROJECT_ID ||
+          WALLETCONNECT_PROJECT_ID === "eb26b345632b5cdd09fd1dd2ad8f974e") {
+        throw new Error("Add a WalletConnect/Reown project ID in WALLETCONNECT_PROJECT_ID first.");
+      }
+
+      setStatus("Opening WalletConnect…", "");
+      // WalletConnect Ethereum Provider v2 loaded as an ES module.
+      const module = await import("https://esm.sh/@walletconnect/ethereum-provider@2.17.0");
+      const EthereumProvider = module.default || module.EthereumProvider;
+      const wcProvider = await EthereumProvider.init({
+        projectId: WALLETCONNECT_PROJECT_ID,
+        chains: [CHAIN_ID],
+        optionalChains: [CHAIN_ID],
+        showQrModal: true,
+        rpcMap: { [CHAIN_ID]: RPC_URL },
+        methods: [
+          "eth_sendTransaction", "personal_sign", "eth_sign",
+          "eth_signTypedData", "eth_signTypedData_v4"
+        ],
+        events: ["chainChanged", "accountsChanged"],
+        metadata: {
+          name: "Funfart Arcade",
+          description: "On-chain ERC-1155 prize arcade",
+          url: window.location.origin,
+          icons: []
+        }
+      });
+      await wcProvider.connect();
+      await attachWallet(wcProvider);
+    } catch (e) {
+      setStatus(errorMessage(e), "error");
+    }
+  }
+
+  function disconnectUI() {
+    if (contract) {
+      try { contract.removeAllListeners(); } catch (_) {}
+    }
+    provider = null;
+    signer = null;
+    contract = null;
+    readContract = null;
+    activeWalletProvider = null;
+    lastLoadedWallet = null;
+    prizeCache = prizeCache.map(p => ({ ...p, balance: ethers.BigNumber.from(0) }));
+    renderPrizeGrid();
+    renderWalletInventory();
+    $("wallet-label").textContent = "Wallet: disconnected";
+    $("network-label").textContent = "Not connected";
+    $("network-led").classList.remove("online");
+    mintButton.disabled = true;
+    setStatus("Wallet disconnected. Connect again to continue.");
+  }
+
+  function scheduleRefresh(reason = "Contract state changed") {
+    if (refreshDebounceTimer) window.clearTimeout(refreshDebounceTimer);
+    refreshDebounceTimer = window.setTimeout(async () => {
+      if (!contract) return;
+      try {
+        await refreshArcade();
+        setStatus(reason + ". Live contract data refreshed.", "success");
+      } catch (e) {
+        setStatus("Automatic refresh failed: " + errorMessage(e), "error");
+      }
+    }, 700);
+  }
+
+  function installContractListeners() {
+    if (!contract) return;
+    // Standard ERC-1155 transfer events catch mints, transfers, and burns.
+    contract.on("TransferSingle", () => scheduleRefresh("ERC-1155 transfer detected"));
+    contract.on("TransferBatch", () => scheduleRefresh("ERC-1155 batch transfer detected"));
+    // URI events are emitted by compliant implementations when metadata URIs change.
+    contract.on("URI", () => scheduleRefresh("Metadata URI event detected"));
+    if (autoRefreshTimer) window.clearInterval(autoRefreshTimer);
+    // Poll as a fallback for custom prize/URI update functions that emit non-standard events.
+    // Contract polling is a fallback only. Metadata is cached separately, so this
+    // refreshes chain state without re-downloading the same IPFS JSON each time.
+    autoRefreshTimer = window.setInterval(() => {
+      if (contract && !isBusy && !document.hidden) refreshArcade().catch(() => {});
+    }, 120000);
+  }
+
+  function extractIpfsPath(uri) {
+    if (!uri) return "";
+    const value = String(uri).trim();
+    if (/^ipfs:\/\//i.test(value)) return value.replace(/^ipfs:\/\//i, "").replace(/^ipfs\//i, "").replace(/^\/+/, "");
+    if (/^https?:/i.test(value)) {
+      try {
+        const parsed = new URL(value);
+        const marker = parsed.pathname.indexOf("/ipfs/");
+        if (marker >= 0) return parsed.pathname.slice(marker + 6).replace(/^\/+/, "") + parsed.search;
+        const hostMatch = parsed.hostname.match(/^([a-z2-7]+)\.ipfs\./i);
+        if (hostMatch) return hostMatch[1] + parsed.pathname + parsed.search;
+      } catch (_) {}
+    }
+    if (/^\/ipfs\//i.test(value)) return value.replace(/^\/ipfs\//i, "");
+    return "";
+  }
+
+  function toIpfsUri(uri) {
+    const path = extractIpfsPath(uri);
+    return path ? "ipfs://" + path : String(uri || "").trim();
+  }
+
+  function ipfsToHttp(uri) {
+    if (!uri) return "";
+    const value = String(uri).trim();
+    if (/^ar:\/\//i.test(value)) return "https://arweave.net/" + value.slice(5);
+    return toIpfsUri(value);
+  }
+
+  // IPFS candidates remain content-addressed URIs; verifiedFetch retrieves and verifies them.
+  function gatewayCandidates(raw) {
+    if (!raw) return [];
+    const value = String(raw).trim();
+    const path = extractIpfsPath(value);
+    if (path) return ["ipfs://" + path];
+    const resolved = ipfsToHttp(value);
+    return resolved ? [resolved] : [];
+  }
+
+  // Resolve relative image paths against their metadata document.
+  function imageUrlCandidates(rawImage, metadataURI) {
+    if (!rawImage) return [];
+    let raw = String(rawImage).trim();
+    if (!raw) return [];
+    if (!/^(https?:|ipfs:|ar:|data:|blob:)/i.test(raw)) {
+      if (metadataURI && extractIpfsPath(metadataURI)) {
+        const base = extractIpfsPath(metadataURI);
+        const slash = base.lastIndexOf("/");
+        raw = "ipfs://" + (slash >= 0 ? base.slice(0, slash + 1) : base + "/") + raw.replace(/^\.\//, "");
+      } else if (metadataURI && /^https?:/i.test(metadataURI)) {
+        try { raw = new URL(raw, metadataURI).href; } catch (_) {}
+      }
+    }
+    return gatewayCandidates(raw);
+  }
+
+  async function fetchContent(uri) {
+    const value = String(uri || "").trim();
+
+    if (/^ipfs:\/\//i.test(value) || /^\/ipfs\//i.test(value)) {
+      const key = toIpfsUri(value);
+      const cached = verifiedContentCache.get(key);
+
+      if (cached) {
+        verifiedContentCache.delete(key);
+        verifiedContentCache.set(key, cached);
+        return new Response(cached.bytes.slice(), {
+          status: cached.status,
+          statusText: cached.statusText,
+          headers: cached.headers
+        });
+      }
+
+      if (verifiedFetchInflight.has(key)) {
+        const result = await verifiedFetchInflight.get(key);
+        return new Response(result.bytes.slice(), {
+          status: result.status,
+          statusText: result.statusText,
+          headers: result.headers
+        });
+      }
+
+      const request = verifiedFetchQueue.then(async () => {
+        const verifiedFetch = await verifiedFetchReady;
+        const response = await verifiedFetch(key);
+        if (!response || typeof response.arrayBuffer !== "function") {
+          throw new Error("Helia returned an invalid verified-fetch response.");
+        }
+
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const result = {
+          bytes,
+          status: response.status,
+          statusText: response.statusText,
+          headers: {
+            "Content-Type": response.headers.get("Content-Type") || "application/octet-stream"
+          }
+        };
+
+        if (response.ok) cacheVerifiedContent(key, result);
+        return result;
+      });
+
+      verifiedFetchInflight.set(key, request);
+      verifiedFetchQueue = request.then(() => undefined, () => undefined);
+
+      try {
+        const result = await request;
+        return new Response(result.bytes.slice(), {
+          status: result.status,
+          statusText: result.statusText,
+          headers: result.headers
+        });
+      } finally {
+        if (verifiedFetchInflight.get(key) === request) {
+          verifiedFetchInflight.delete(key);
+        }
+      }
+    }
+
+    if (/^ar:\/\//i.test(value)) return fetch(ipfsToHttp(value), { cache: "default" });
+    return fetch(value, { cache: "default" });
+  }
+
+  async function attachImageFallback(image, candidates, fallback = ARCADE_ART) {
+    const all = [...(candidates || []), ...gatewayCandidates(fallback)];
+    const urls = [...new Set(all.filter(Boolean))];
+    image.onerror = null;
+    for (const url of urls) {
+      try {
+        let objectUrl;
+        if (/^(ipfs:|\/ipfs\/)/i.test(url)) {
+          const response = await fetchContent(url);
+          if (!response.ok) throw new Error("Verified image fetch failed: HTTP " + response.status);
+          objectUrl = URL.createObjectURL(await response.blob());
+        } else if (/^(data:|blob:)/i.test(url)) {
+          objectUrl = url;
+        } else if (/^https?:/i.test(url)) {
+          // Preserve normal browser image loading for non-IPFS URLs (no CORS fetch needed).
+          image.style.display = "block";
+          image.onerror = () => { image.onerror = null; image.style.display = "none"; };
+          image.src = url;
+          return;
+        } else {
+          throw new Error("Unsupported image URI: " + url);
+        }
+        const previous = imageObjectUrls.get(image);
+        if (previous && previous.startsWith("blob:")) URL.revokeObjectURL(previous);
+        imageObjectUrls.set(image, objectUrl);
+        image.style.display = "block";
+        image.src = objectUrl;
+        return;
+      } catch (error) {
+        console.warn("Unable to load image candidate:", url, error);
+      }
+    }
+    image.style.display = "none";
+  }
+
+  async function readMetadata(metadataURI, options = {}) {
+    if (!metadataURI) return {};
+    const key = String(metadataURI).trim();
+    if (!key) return {};
+    const now = Date.now();
+    if (metadataCache.has(key)) {
+      const cached = metadataCache.get(key);
+      if (!cached.__metadataError) return cached;
+      if (!options.force && now < (metadataRetryAfter.get(key) || 0)) return cached;
+      metadataCache.delete(key);
+    }
+    if (metadataInflight.has(key)) return metadataInflight.get(key);
+
+    const request = (async () => {
+      try {
+        const response = await fetchContent(toIpfsUri(key));
+        if (!response.ok) throw new Error("Verified metadata fetch failed: HTTP " + response.status);
+        const metadata = await response.json();
+        if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) throw new Error("Metadata response was not a JSON object");
+        metadataCache.set(key, metadata);
+        metadataRetryAfter.delete(key);
+        return metadata;
+      } catch (error) {
+        const failed = { __metadataError: error && error.message ? error.message : "Metadata unavailable" };
+        metadataCache.set(key, failed);
+        metadataRetryAfter.set(key, Date.now() + 60000);
+        console.warn("Could not load verified IPFS metadata:", key, error);
+        return failed;
+      }
+    })();
+    metadataInflight.set(key, request);
+    try { return await request; }
+    finally { metadataInflight.delete(key); }
+  }
+
+  function formatEth(wei) {
+    return ethers.utils.formatEther(wei) + " ETH";
+  }
+
+  function safeText(value, fallback) {
+    return value === undefined || value === null || value === "" ? fallback : String(value);
+  }
+
+  let redeemShowcaseLoaded = false;
+  async function loadRedeemShowcaseMetadata() {
+    if (redeemShowcaseLoaded) return;
+    const imageEl = $("redeem-prize-image");
+    const nameEl = $("redeem-prize-name");
+    const descriptionEl = $("redeem-prize-description");
+    const metadata = await readMetadata(REDEEM_PRIZE_METADATA_URI);
+    nameEl.textContent = safeText(metadata.name, "Current Prize · #" + REDEEM_PRIZE_TOKEN_ID);
+    descriptionEl.textContent = safeText(metadata.description, metadata.__metadataError ? "Prize image/description metadata could not be loaded; redemption is still verified on-chain." : "Redeem 1 $BESTY Buck (10 points) for this prize.");
+    const rawImage = metadata.image || metadata.image_url || metadata.animation_url || "";
+    redeemShowcaseLoaded = true;
+    attachImageFallback(
+      imageEl,
+      rawImage ? imageUrlCandidates(rawImage, REDEEM_PRIZE_METADATA_URI) : [],
+      ARCADE_ART
+    );
+  }
+
+  async function updateRedeemEligibility() {
+    const note = $("redeem-note");
+    const ownedEl = $("owned-ticket-count");
+    redeemButton.disabled = true;
+    if (!contract || !signer) {
+      ownedEl.textContent = "Owned $BESTY Bucks (token #10): connect wallet to check balance.";
+      note.textContent = "Connect your wallet to check ticket balance and redemption eligibility.";
+      return;
+    }
+    try {
+      const walletAddress = await signer.getAddress();
+      const [ticket, redemptionCost, prize, balance, info] = await Promise.all([
+        getReadContract().ticketTypes(REDEEM_TICKET_TOKEN_ID),
+        getReadContract().prizeRedemptionCost(REDEEM_PRIZE_TOKEN_ID),
+        getReadContract().getPrize(REDEEM_PRIZE_TOKEN_ID),
+        getReadContract().balanceOf(walletAddress, REDEEM_TICKET_TOKEN_ID),
+        getReadContract().mintInfo()
+      ]);
+      ownedEl.textContent = "Owned $BESTY Bucks (token #10): " + balance.toString() +
+        " · Each is worth 10 points · Required: 1 ticket";
+      if (info.isPaused) { note.textContent = "Redemptions are paused by the contract owner."; return; }
+      if (!ticket.exists || !ticket.enabled) { note.textContent = "Ticket token ID #10 is not configured as an enabled ticket type on-chain."; return; }
+      if (!ticket.value.eq(REDEEM_TICKET_VALUE_REQUIRED)) { note.textContent = "Ticket #10 is configured as " + ticket.value.toString() + " point(s) each on-chain; it must be worth 10 points."; return; }
+      if (!redemptionCost.eq(REDEEM_POINTS_REQUIRED)) { note.textContent = "Prize #11 is configured for " + redemptionCost.toString() + " points on-chain, not 10. The contract owner must set its redemption cost to 10."; return; }
+      if (!prize.active || prize.remaining.isZero()) { note.textContent = "Prize #11 is not active or has no remaining redeemable supply."; return; }
+      if (balance.lt(REDEEM_TICKET_AMOUNT)) { note.textContent = "You own " + balance.toString() + " $BESTY Buck(s); you need at least 1 ticket to redeem."; return; }
+      const reserve = await getReadContract().ticketReserve();
+      if (reserve === ethers.constants.AddressZero) { note.textContent = "Ticket reserve is not configured by the contract owner yet."; return; }
+      if (reserve.toLowerCase() === walletAddress.toLowerCase()) { note.textContent = "The connected wallet is the ticket reserve; it cannot redeem its own tickets."; return; }
+      note.textContent = "Ready: 1 $BESTY Buck (#10, 10 points) for prize #11 (10 points).";
+      redeemButton.disabled = isBusy;
+    } catch (e) {
+      ownedEl.textContent = "Could not read $BESTY Buck balance for token #10.";
+      note.textContent = "Redemption checks failed: " + errorMessage(e);
+    }
+  }
+
+  async function redeemCurrentPrize() {
+    if (isBusy) return;
+    if (!contract || !signer) { setStatus("Connect your wallet before redeeming.", "error"); return; }
+    const tokenId = ethers.BigNumber.from(REDEEM_TICKET_TOKEN_ID);
+    setBusy(true);
+    try {
+      await updateRedeemEligibility();
+      // Re-check directly before asking the wallet to sign; the contract remains authoritative.
+      const [ticket, cost, reserve, walletAddress] = await Promise.all([
+        getReadContract().ticketTypes(tokenId), getReadContract().prizeRedemptionCost(REDEEM_PRIZE_TOKEN_ID), getReadContract().ticketReserve(), signer.getAddress()
+      ]);
+      const balance = await getReadContract().balanceOf(walletAddress, tokenId);
+      const prize = await getReadContract().getPrize(REDEEM_PRIZE_TOKEN_ID);
+      const info = await getReadContract().mintInfo();
+      if (info.isPaused) throw new Error("Redemptions are paused.");
+      if (!ticket.exists || !ticket.enabled || !ticket.value.eq(REDEEM_TICKET_VALUE_REQUIRED)) throw new Error("Ticket token ID #10 must be enabled and worth exactly 10 points.");
+      if (!cost.eq(REDEEM_POINTS_REQUIRED)) throw new Error("Prize #11 must be configured for exactly 10 redemption points.");
+      if (!prize.active || prize.remaining.isZero()) throw new Error("Prize #11 has no available redeemable supply.");
+      if (balance.lt(REDEEM_TICKET_AMOUNT)) throw new Error("You need 1 $BESTY Buck; current balance is " + balance.toString() + ".");
+      if (reserve === ethers.constants.AddressZero) throw new Error("Ticket reserve wallet has not been configured.");
+      if (reserve.toLowerCase() === walletAddress.toLowerCase()) throw new Error("The ticket reserve wallet cannot redeem its own tickets.");
+
+      hideRewardSlot();
+      setStageArt(ARCADE_PENDING_GIF, "Ticket redemption pending", true);
+      $("reel").classList.add("spinning");
+      $("reel").textContent = "REDEEMING CURRENT PRIZE";
+      $("reel-subtitle").textContent = "Redeeming 1 ticket worth 10 points and recycling it to the reserve in one atomic transaction…";
+      $("redeem-note").textContent = "Confirm the redemption transaction in your wallet.";
+      setStatus("Confirm ticket redemption in your wallet…");
+      const tx = await contract.redeem([tokenId], [REDEEM_TICKET_AMOUNT], REDEEM_PRIZE_TOKEN_ID);
+      $("reel-subtitle").textContent = "Transaction submitted · waiting for Base Sepolia confirmation…";
+      setStatus("Redemption submitted. Waiting for confirmation: " + tx.hash);
+      const receipt = await tx.wait(1);
+      if (!receipt || receipt.status !== 1) throw new Error("Redemption transaction failed or was reverted.");
+      $("reel").classList.remove("spinning");
+      await refreshArcade();
+      const winner = prizeCache.find(p => p.tokenId === REDEEM_PRIZE_TOKEN_ID);
+      const metadata = await readMetadata(REDEEM_PRIZE_METADATA_URI);
+      const reveal = {
+        name: safeText(metadata.name, winner ? winner.name : "Current Prize"),
+        description: safeText(metadata.description, winner ? winner.description : "Redeemed with 1 $BESTY Buck (10 points)."),
+        image: metadata.image || metadata.image_url
+          ? imageUrlCandidates(metadata.image || metadata.image_url, REDEEM_PRIZE_METADATA_URI)
+          : (winner && winner.image ? (Array.isArray(winner.image) ? winner.image : [winner.image]) : [])
+      };
+      $("reel").textContent = reveal.name + "  #" + REDEEM_PRIZE_TOKEN_ID;
+      $("reel-subtitle").textContent = "Redemption confirmed on-chain · 1 $BESTY Buck recycled to reserve.";
+      $("result-title").textContent = "REDEEMED: " + reveal.name;
+      $("result-title").classList.remove("hidden");
+      $("result-description").textContent = reveal.description;
+      $("result-description").classList.remove("hidden");
+      showRewardSlot(reveal);
+      setStageArt(ARCADE_ART, "Funfart Arcade idle artwork", false);
+      launchConfetti();
+      setStatus("Redemption confirmed! View transaction: " + tx.hash, "success");
+      const oldLink = document.getElementById("tx-link"); if (oldLink) oldLink.remove();
+      const link = document.createElement("a");
+      link.href = EXPLORER_TX + tx.hash; link.target = "_blank"; link.rel = "noopener noreferrer";
+      link.textContent = "View redemption on Base Sepolia Explorer"; link.style.display = "inline-block"; link.style.marginTop = "8px"; link.id = "tx-link";
+      statusEl.appendChild(document.createElement("br")); statusEl.appendChild(link);
+      $("redeem-note").textContent = "Success! 1 $BESTY Buck (token #10) was recycled and prize #11 was delivered to your wallet.";
+    } catch (e) {
+      $("reel").classList.remove("spinning");
+      setStageArt(ARCADE_ART, "Funfart Arcade idle artwork", false);
+      setStatus(errorMessage(e), "error");
+      $("redeem-note").textContent = "Redemption not completed. No tickets should be consumed unless the transaction confirms.";
+    } finally {
+      setBusy(false);
+      try { await refreshArcade(); } catch (_) {}
+      await updateRedeemEligibility();
+    }
+  }
+
+  function renderBurnOptions() {
+    const select = $("burn-prize-select");
+    const amountInput = $("burn-amount");
+    if (!select || !amountInput) return;
+    const previous = select.value;
+    const owned = prizeCache.filter(p => p.balance && p.balance.gt(0));
+    select.innerHTML = "";
+    if (!lastLoadedWallet || !contract) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "Connect wallet to load owned prizes";
+      select.appendChild(option);
+      select.disabled = true;
+      amountInput.disabled = true;
+      if (burnButton) burnButton.disabled = true;
+      $("burn-owned").textContent = "Owned: —";
+      $("burn-rate").textContent = "Ticket reward: —";
+      $("burn-total").textContent = "— tickets";
+      $("burn-note").textContent = "Connect your wallet to check burn eligibility.";
+      return;
+    }
+    if (!owned.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "No prizes owned in this collection";
+      select.appendChild(option);
+      select.disabled = true;
+      amountInput.disabled = true;
+      if (burnButton) burnButton.disabled = true;
+      $("burn-owned").textContent = "Owned: 0 eligible collection prizes";
+      $("burn-rate").textContent = "Ticket reward: unavailable";
+      $("burn-total").textContent = "— tickets";
+      $("burn-note").textContent = "Mint or receive a prize from this collection to use the burn feature.";
+      return;
+    }
+    for (const prize of owned) {
+      const option = document.createElement("option");
+      option.value = prize.tokenId;
+      option.textContent = prize.name + " · #" + prize.tokenId + " · owned " + prize.balance.toString();
+      select.appendChild(option);
+    }
+    select.disabled = false;
+    amountInput.disabled = false;
+    if (owned.some(p => p.tokenId === previous)) select.value = previous;
+    else select.value = owned[0].tokenId;
+    updateBurnEligibility().catch(e => {
+      if (burnButton) burnButton.disabled = true;
+      $("burn-note").textContent = "Could not check burn settings: " + errorMessage(e);
+    });
+  }
+
+  async function updateBurnEligibility() {
+    if (!burnButton) return;
+    burnButton.disabled = true;
+    const select = $("burn-prize-select");
+    const amountRaw = $("burn-amount").value.trim();
+    const tokenId = select && select.value;
+    if (!contract || !signer || !lastLoadedWallet || !tokenId) {
+      $("burn-note").textContent = "Connect your wallet and select an owned prize.";
+      return;
+    }
+    if (!/^\d+$/.test(amountRaw) || Number(amountRaw) < 1 || !Number.isSafeInteger(Number(amountRaw))) {
+      $("burn-note").textContent = "Enter a whole-number quantity of at least 1.";
+      $("burn-total").textContent = "— tickets";
+      return;
+    }
+    const amount = ethers.BigNumber.from(amountRaw);
+    const prize = prizeCache.find(p => p.tokenId === tokenId);
+    if (!prize || amount.gt(prize.balance)) {
+      $("burn-owned").textContent = "Owned: " + (prize ? prize.balance.toString() : "0");
+      $("burn-note").textContent = "You do not own enough of this prize for that quantity.";
+      $("burn-total").textContent = "— tickets";
+      return;
+    }
+    $("burn-owned").textContent = "Owned: " + prize.balance.toString() + " · Selected to burn: " + amount.toString();
+    try {
+      // These getters are added by the upgraded burn-to-ticket implementation.
+      const [ticketId, ticketsPerPrize, info] = await Promise.all([
+        getReadContract().prizeBurnTicketId(tokenId),
+        getReadContract().prizeBurnTicketsPerUnit(tokenId),
+        getReadContract().mintInfo()
+      ]);
+      if (ticketsPerPrize.isZero()) {
+        $("burn-rate").textContent = "Ticket reward: not configured for this prize";
+        $("burn-total").textContent = "0 tickets";
+        $("burn-note").textContent = "This prize is not configured for burn rewards. Choose another prize or ask the collection owner to configure a reward.";
+        return;
+      }
+      if (tokenId === ticketId.toString()) {
+        $("burn-note").textContent = "This prize cannot be burned for itself as a ticket reward.";
+        return;
+      }
+      const ticketType = await getReadContract().ticketTypes(ticketId);
+      if (!ticketType.exists || !ticketType.enabled) {
+        $("burn-rate").textContent = "Ticket reward: ticket type #" + ticketId.toString() + " is disabled";
+        $("burn-note").textContent = "The configured reward ticket is not enabled. Please contact the collection owner.";
+        return;
+      }
+      const total = amount.mul(ticketsPerPrize);
+      $("burn-rate").textContent = "Reward rate: " + ticketsPerPrize.toString() + " ticket(s) per prize · ticket ID #" + ticketId.toString();
+      $("burn-total").textContent = total.toString() + (total.eq(1) ? " ticket" : " tickets");
+      if (info.isPaused) {
+        $("burn-note").textContent = "The contract is paused. Burning is unavailable until it is unpaused.";
+        return;
+      }
+      $("burn-note").textContent = "Ready. Review the amount and confirm the burn in your wallet. Burned prizes cannot be recovered.";
+      burnButton.disabled = isBusy;
+    } catch (e) {
+      $("burn-rate").textContent = "Ticket reward: unavailable";
+      $("burn-total").textContent = "— tickets";
+      $("burn-note").textContent = "Burn functions are unavailable on the configured contract. Confirm the burn-enabled implementation has been upgraded behind this proxy. Details: " + errorMessage(e);
+    }
+  }
+
+  async function burnPrizeForTicketsFromUI() {
+    if (isBusy) return;
+    if (!contract || !signer) {
+      setStatus("Connect your wallet before burning a prize.", "error");
+      return;
+    }
+    const tokenId = $("burn-prize-select").value;
+    const amountRaw = $("burn-amount").value.trim();
+    if (!tokenId || !/^\d+$/.test(amountRaw) || Number(amountRaw) < 1 || !Number.isSafeInteger(Number(amountRaw))) {
+      $("burn-note").textContent = "Choose a prize and enter a whole-number quantity of at least 1.";
+      return;
+    }
+    const amount = ethers.BigNumber.from(amountRaw);
+    setBusy(true);
+    try {
+      // Re-check balances, pause state, and the reward rate immediately before submitting.
+      const walletAddress = await signer.getAddress();
+      const [balance, ticketId, ticketsPerPrize, info] = await Promise.all([
+        getReadContract().balanceOf(walletAddress, tokenId),
+        getReadContract().prizeBurnTicketId(tokenId),
+        getReadContract().prizeBurnTicketsPerUnit(tokenId),
+        getReadContract().mintInfo()
+      ]);
+      if (info.isPaused) throw new Error("The contract is paused; burning is unavailable.");
+      if (amount.gt(balance)) throw new Error("Insufficient prize balance. You currently own " + balance.toString() + ".");
+      if (ticketsPerPrize.isZero()) throw new Error("Burn reward is not configured for this prize.");
+      if (tokenId === ticketId.toString()) throw new Error("A prize cannot be configured to reward itself.");
+      const ticketType = await getReadContract().ticketTypes(ticketId);
+      if (!ticketType.exists || !ticketType.enabled) throw new Error("The configured reward ticket type is not enabled.");
+      const total = amount.mul(ticketsPerPrize);
+      const prize = prizeCache.find(p => p.tokenId === tokenId);
+      const label = prize ? prize.name + " (#" + tokenId + ")" : "Prize #" + tokenId;
+      const confirmation = "You are about to permanently burn " + amount.toString() + " × " + label + ".\n\nYou will receive " + total.toString() + " ticket(s) of token ID #" + ticketId.toString() + ".\n\nThis action cannot be undone. Continue?";
+      if (!window.confirm(confirmation)) {
+        $("burn-note").textContent = "Burn cancelled. No transaction was submitted.";
+        return;
+      }
+      $("burn-note").textContent = "Confirm the burn transaction in your wallet…";
+      setStatus("Confirm the prize burn in your wallet…");
+      const tx = await contract.burnPrizeForTickets(tokenId, amount);
+      $("burn-note").textContent = "Transaction submitted. Waiting for Base Sepolia confirmation…";
+      setStatus("Prize burn submitted. Waiting for confirmation: " + tx.hash);
+      const receipt = await tx.wait(1);
+      if (!receipt || receipt.status !== 1) throw new Error("Burn transaction failed or was reverted.");
+      await refreshArcade();
+      $("burn-note").textContent = "Success! Burned " + amount.toString() + " prize(s) and received " + total.toString() + " ticket(s) (token ID #" + ticketId.toString() + ").";
+      setStatus("Prize burned and ticket reward confirmed on-chain. Transaction: " + tx.hash, "success");
+      const oldLink = document.getElementById("burn-tx-link");
+      if (oldLink) oldLink.remove();
+      const link = document.createElement("a");
+      link.href = EXPLORER_TX + tx.hash;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "View burn transaction on Base Sepolia Explorer";
+      link.style.display = "inline-block";
+      link.style.marginTop = "8px";
+      link.id = "burn-tx-link";
+      const existingBreak = document.createElement("br");
+      statusEl.appendChild(existingBreak);
+      statusEl.appendChild(link);
+    } catch (e) {
+      $("burn-note").textContent = "Burn not completed: " + errorMessage(e) + ". A prize is only burned if the transaction confirms successfully.";
+      setStatus(errorMessage(e), "error");
+    } finally {
+      setBusy(false);
+      try { await refreshArcade(); } catch (_) {}
+    }
+  }
+
+  async function refreshArcade() {
+    if (!contract) {
+      setStatus("Connect a wallet to read live prize inventory.");
+      return;
+    }
+    if (refreshPromise) return refreshPromise;
+
+    refreshPromise = (async () => {
+      try {
+        const info = await getReadContract().mintInfo();
+        $("price-value").textContent = formatEth(info.price);
+        $("state-value").textContent = info.isPaused ? "Paused" : (info.availableWeightTotal.isZero() ? "Sold out" : "Open");
+
+        const count = await getReadContract().prizeCount();
+        const newPrizes = [];
+        const walletAddress = signer ? await signer.getAddress() : null;
+        const prizeRecords = [];
+        // Read prize configuration first, then fetch all wallet balances in one ERC-1155 batch.
+        for (let i = 0; i < count.toNumber(); i++) {
+          const tokenId = await getReadContract().prizeIdAt(i);
+          const p = await getReadContract().getPrize(tokenId);
+          prizeRecords.push({ tokenId, prize: p, metadataURI: p.metadataURI });
+        }
+
+        let balances = prizeRecords.map(() => ethers.BigNumber.from(0));
+        if (walletAddress && prizeRecords.length) {
+          try {
+            balances = await getReadContract().balanceOfBatch(
+              prizeRecords.map(() => walletAddress),
+              prizeRecords.map(record => record.tokenId)
+            );
+          } catch (balanceError) {
+            console.warn("ERC-1155 balanceOfBatch temporarily failed; wallet balances will retry on refresh.", balanceError);
+          }
+        }
+
+        for (let i = 0; i < prizeRecords.length; i++) {
+          const { tokenId, prize: p, metadataURI } = prizeRecords[i];
+          const metadata = await readMetadata(metadataURI);
+          newPrizes.push({
+            tokenId: tokenId.toString(),
+            metadataURI,
+            maxSupply: p.maxSupply,
+            minted: p.minted,
+            remaining: p.remaining,
+            weight: p.weight,
+            active: p.active,
+            balance: balances[i] || ethers.BigNumber.from(0),
+            metadataError: metadata.__metadataError || "",
+            name: safeText(metadata.name, "Prize #" + tokenId.toString()),
+            description: safeText(metadata.description, metadata.__metadataError ? "Metadata fetch failed; check the URI/gateway." : ""),
+            image: imageUrlCandidates(metadata.image || metadata.image_url || metadata.animation_url || "", metadataURI)
+          });
+        }
+
+        prizeCache = newPrizes;
+        $("inventory-value").textContent = newPrizes.filter(p => p.active && p.weight.gt(0) && p.remaining.gt(0)).length;
+        renderPrizeGrid();
+        renderWalletInventory();
+        renderBurnOptions();
+        mintButton.disabled = isBusy || info.isPaused || info.availableWeightTotal.isZero();
+        await loadRedeemShowcaseMetadata();
+        await updateRedeemEligibility();
+        if (info.isPaused) setStatus("Minting is paused by the contract owner.", "error");
+        else if (info.availableWeightTotal.isZero()) setStatus("No eligible prizes remain in inventory.", "error");
+      } catch (e) {
+        setStatus("Could not read the proxy contract. Verify Base Sepolia (84532), proxy address, implementation, and ABI. Details: " + errorMessage(e), "error");
+        throw e;
+      }
+    })();
+
+    try {
+      return await refreshPromise;
+    } finally {
+      refreshPromise = null;
+    }
+  }
+
+  function renderPrizeGrid() {
+    const grid = $("prize-grid");
+    grid.innerHTML = "";
+    if (!prizeCache.length) {
+      grid.innerHTML = '<p class="small">No prizes have been registered yet.</p>';
+      return;
+    }
+
+    prizeCache.forEach((p) => {
+      const card = document.createElement("div");
+      card.className = "prize-card";
+      card.tabIndex = 0;
+      const title = document.createElement("strong");
+      title.textContent = p.name + " · #" + p.tokenId;
+      const details = document.createElement("small");
+      details.textContent =
+        "Remaining: " + p.remaining.toString() + " / " + p.maxSupply.toString() +
+        "\nMinted: " + p.minted.toString() +
+        "\nOwned by connected wallet: " + (p.balance ? p.balance.toString() : "0") +
+        "\nWeight: " + p.weight.toString() +
+        "\nStatus: " + (p.active ? "Active" : "Disabled") +
+        (p.metadataError ? "\nMetadata warning: " + p.metadataError : "");
+      details.style.whiteSpace = "pre-line";
+      card.append(title, details);
+      if (p.image) {
+        const image = document.createElement("img");
+        image.alt = p.name;
+        image.loading = "eager";
+        image.decoding = "async";
+        image.style.cssText = "display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;margin-bottom:8px;background:rgba(0,0,0,.2)";
+        attachImageFallback(image, Array.isArray(p.image) ? p.image : [p.image]);
+        card.prepend(image);
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  function renderWalletInventory() {
+    const grid = $("wallet-inventory");
+    if (!grid) return;
+    grid.innerHTML = "";
+    const owned = prizeCache.filter(p => p.balance && p.balance.gt(0));
+    if (!lastLoadedWallet) {
+      grid.innerHTML = '<p class="small">Connect a wallet to view owned prizes.</p>';
+      return;
+    }
+    if (!owned.length) {
+      grid.innerHTML = '<p class="small">No tokens from this collection were found for the connected wallet.</p>';
+      return;
+    }
+    owned.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "prize-card";
+      card.tabIndex = 0;
+      if (p.image) {
+        const image = document.createElement("img");
+        image.alt = p.name;
+        image.loading = "eager";
+        image.decoding = "async";
+        image.style.cssText = "display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;margin-bottom:8px;background:rgba(0,0,0,.2)";
+        attachImageFallback(image, Array.isArray(p.image) ? p.image : [p.image]);
+        card.appendChild(image);
+      }
+      const title = document.createElement("strong");
+      title.textContent = p.name + " · #" + p.tokenId;
+      const details = document.createElement("small");
+      details.textContent = "Owned: " + p.balance.toString() + "\nMetadata URI: " + p.metadataURI;
+      details.style.whiteSpace = "pre-line";
+      card.append(title, details);
+      grid.appendChild(card);
+    });
+  }
+
+  function eligiblePrizeLabels() {
+    const eligible = prizeCache.filter(p => p.active && p.weight.gt(0) && p.remaining.gt(0));
+    return eligible.length ? eligible : [{ tokenId: "?", name: "SCANNING INVENTORY" }];
+  }
+
+  function setStageArt(src, alt, active = false) {
+    const art = $("arcade-stage-art");
+    if (!art) return;
+    art.alt = alt;
+    art.classList.toggle("stage-active", active);
+    attachImageFallback(art, gatewayCandidates(src), "");
+  }
+
+  function hideRewardSlot() {
+    const slot = $("reward-slot");
+    const image = $("prize-image");
+    const machine = document.querySelector(".machine");
+    if (slot) slot.classList.remove("visible");
+    if (machine) machine.classList.remove("reward-mode");
+    if (image) {
+      image.classList.remove("reward-drop");
+      image.style.display = "none";
+    }
+  }
+
+  function showRewardSlot(winner) {
+    const slot = $("reward-slot");
+    const image = $("prize-image");
+    const machine = document.querySelector(".machine");
+    if (!slot || !image || !machine) return;
+    // A confirmed mint gets a reward reveal even if the wallet inventory UI has not refreshed yet.
+    const winnerImages = winner && winner.image ? (Array.isArray(winner.image) ? winner.image : [winner.image]) : [];
+    attachImageFallback(image, winnerImages, ARCADE_ART);
+    image.alt = winner ? (winner.name + " — minted NFT reward") : "Mint confirmed reward";
+    image.style.display = "block";
+    image.classList.remove("reward-drop");
+    machine.classList.add("reward-mode");
+    slot.classList.add("visible");
+    // Restart the drop-in animation on each successful mint.
+    void image.offsetWidth;
+    image.classList.add("reward-drop");
+  }
+
+  let confettiFrame = null;
+  function launchConfetti() {
+    const canvas = $("confetti-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    if (confettiFrame) cancelAnimationFrame(confettiFrame);
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = ["#8b5cf6", "#22d3ee", "#34d399", "#fbbf24", "#fb7185", "#ffffff"];
+    const pieces = Array.from({ length: 150 }, () => ({
+      x: Math.random() * window.innerWidth, y: -20 - Math.random() * window.innerHeight * .45,
+      size: 4 + Math.random() * 6, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 5,
+      rotation: Math.random() * Math.PI, spin: (Math.random() - .5) * .2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      shape: Math.random() > .5 ? "rect" : "circle"
+    }));
+    const start = performance.now();
+    function frame(now) {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const elapsed = now - start;
+      for (const piece of pieces) {
+        piece.x += piece.vx; piece.y += piece.vy; piece.rotation += piece.spin; piece.vy += .025;
+        ctx.save(); ctx.translate(piece.x, piece.y); ctx.rotate(piece.rotation); ctx.fillStyle = piece.color;
+        if (piece.shape === "circle") { ctx.beginPath(); ctx.arc(0, 0, piece.size / 2, 0, Math.PI * 2); ctx.fill(); }
+        else ctx.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size * .65);
+        ctx.restore();
+      }
+      if (elapsed < 3600) confettiFrame = requestAnimationFrame(frame);
+      else { ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); confettiFrame = null; }
+    }
+    confettiFrame = requestAnimationFrame(frame);
+  }
+
+  function startSpin() {
+    hideRewardSlot();
+    setStageArt(ARCADE_PENDING_GIF, "Animated prize generator while waiting for wallet signature", true);
+    $("prize-image").style.display = "none";
+    $("result-title").classList.add("hidden");
+    $("result-description").classList.add("hidden");
+    $("reel").classList.add("spinning");
+    $("reel-subtitle").textContent = "Transaction pending — waiting for the contract's confirmed result.";
+    let index = 0;
+    const labels = eligiblePrizeLabels();
+    $("reel").textContent = labels[0].name;
+    spinTimer = window.setInterval(() => {
+      const currentLabels = eligiblePrizeLabels();
+      if (currentLabels.length) {
+        index = (index + 1) % currentLabels.length;
+        $("reel").textContent = currentLabels[index].name + "  #" + currentLabels[index].tokenId;
+      }
+    }, 100);
+  }
+
+  function stopSpin() {
+    if (spinTimer) window.clearInterval(spinTimer);
+    spinTimer = null;
+    $("reel").classList.remove("spinning");
+  }
+
+  async function mintRandomPrize() {
+    if (isBusy) return;
+    if (!contract || !signer) {
+      setStatus("Connect your wallet before minting.", "error");
+      return;
+    }
+
+    setBusy(true);
+    lastMintedTokenId = null;
+    try {
+      const info = await getReadContract().mintInfo();
+      if (info.isPaused) throw new Error("Minting is paused.");
+      if (info.availableWeightTotal.isZero()) throw new Error("No eligible prizes remain.");
+      const price = info.price;
+
+      startSpin();
+      setStatus("Confirm the mint transaction in your wallet…");
+
+      // No token ID is passed. The contract selects the prize.
+      const tx = await contract.mint({ value: price });
+      setStageArt(ARCADE_SELECT_GIF, "Prize selection animation while the transaction confirms", true);
+      $("reel-subtitle").textContent = "Wallet signature received · confirming transaction on Base Sepolia…";
+      setStatus("Transaction submitted. Waiting for confirmation: " + tx.hash);
+
+      const receipt = await tx.wait(1);
+      if (!receipt || receipt.status !== 1) throw new Error("Mint transaction failed or was reverted.");
+
+      const iface = contract.interface;
+      const connectedAddress = (await signer.getAddress()).toLowerCase();
+      let winningId = null;
+      let mintNumber = null;
+
+      for (const log of receipt.logs) {
+        if (log.address.toLowerCase() !== CONTRACT_ADDRESS.toLowerCase()) continue;
+        try {
+          const parsed = iface.parseLog(log);
+          if (parsed && parsed.name === "PrizeMinted" &&
+              parsed.args.recipient.toLowerCase() === connectedAddress) {
+            winningId = parsed.args.tokenId.toString();
+            mintNumber = parsed.args.mintNumber.toString();
+            break;
+          }
+        } catch (_) { /* not an event from this ABI */ }
+      }
+
+      if (winningId === null) {
+        throw new Error("Transaction confirmed, but PrizeMinted was not found in the proxy logs.");
+      }
+
+      lastMintedTokenId = winningId;
+      stopSpin();
+      // A confirmed mint stays successful even if a public RPC/gateway is rate-limited
+      // during the post-mint inventory refresh. Try refreshing, but never hide the event result.
+      try { await refreshArcade(); }
+      catch (refreshError) {
+        console.warn("Mint confirmed; post-mint inventory refresh will retry later:", refreshError);
+        setStatus("Mint confirmed on-chain. Inventory refresh was temporarily unavailable; the prize reveal is still valid.", "success");
+      }
+
+      let winner = prizeCache.find(p => p.tokenId === winningId);
+      if (!winner) {
+        const eventPrize = { tokenId: winningId, name: "Prize #" + winningId, description: "Mint confirmed on-chain. Metadata is loading or temporarily unavailable.", image: [] };
+        winner = eventPrize;
+      }
+      $("reel").textContent = (winner ? winner.name : "PRIZE") + "  #" + winningId;
+      $("reel-subtitle").textContent = "Confirmed on-chain · mint #" + mintNumber;
+      $("result-title").textContent = "YOU WON: " + (winner ? winner.name : "Prize #" + winningId);
+      $("result-title").classList.remove("hidden");
+
+      showRewardSlot(winner);
+      if (winner && winner.description) {
+        $("result-description").textContent = winner.description;
+        $("result-description").classList.remove("hidden");
+      }
+      setStageArt(ARCADE_ART, "Funfart Arcade idle artwork", false);
+      launchConfetti();
+
+      setStatus("Mint confirmed! View transaction: " + tx.hash, "success");
+      const link = document.createElement("a");
+      link.href = EXPLORER_TX + tx.hash;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "View on Base Sepolia Explorer";
+      link.style.display = "inline-block";
+      link.style.marginTop = "8px";
+      link.id = "tx-link";
+      const oldLink = document.getElementById("tx-link");
+      if (oldLink) oldLink.remove();
+      statusEl.appendChild(document.createElement("br"));
+      statusEl.appendChild(link);
+    } catch (e) {
+      stopSpin();
+      // If PrizeMinted was already confirmed, do not present the transaction as failed.
+      if (lastMintedTokenId !== null) {
+        setStatus("Mint was confirmed on-chain (token #" + lastMintedTokenId + "). Some display data could not be refreshed: " + errorMessage(e), "success");
+        setStageArt(ARCADE_ART, "Funfart Arcade idle artwork", false);
+      } else {
+        hideRewardSlot();
+        setStageArt(ARCADE_ART, "Funfart Arcade idle artwork", false);
+        $("reel").textContent = "MINT NOT COMPLETED";
+        $("reel-subtitle").textContent = "No prize reveal unless the contract confirms a mint.";
+        setStatus(errorMessage(e), "error");
+      }
+    } finally {
+      setBusy(false);
+      try { await refreshArcade(); } catch (_) {}
+    }
+  }
+
+  function errorMessage(error) {
+    if (!error) return "Unknown error.";
+    if (error.code === 4001 || (error.error && error.error.code === 4001)) {
+      return "Wallet request was rejected.";
+    }
+    if (error.reason) return error.reason;
+    if (error.data && error.data.message) return error.data.message;
+    if (error.error && error.error.message) return error.error.message;
+    if (error.message) return error.message.replace(/^Error:\s*/, "");
+    return String(error);
+  }
+
+  // Presentation only: keep the prize stage mounted while switching actions.
+  const actionTabs = [...document.querySelectorAll('.action-tab')];
+  function selectAction(tab, focus = false) {
+    actionTabs.forEach(button => {
+      const selected = button === tab;
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      const panel = $(button.getAttribute('aria-controls'));
+      panel.hidden = !selected;
+      panel.classList.toggle('hidden', !selected);
+    });
+    if (focus) tab.focus();
+  }
+  actionTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectAction(tab));
+    tab.addEventListener('keydown', event => {
+      const offset = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      if (!offset && event.key !== 'Home' && event.key !== 'End') return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? actionTabs.length - 1 : (index + offset + actionTabs.length) % actionTabs.length;
+      selectAction(actionTabs[next], true);
+    });
+  });
+
+  // Paginate the existing live-rendered grids without changing contract reads,
+  // prize eligibility, metadata, balances, or card contents.
+  const collectionPageSize = () => window.innerWidth <= 430 ? 1 : window.innerWidth <= 740 ? 2 : 3;
+  const collectionPagers = [...document.querySelectorAll('.pagination')].map(pager => {
+    const grid = $(pager.dataset.grid);
+    let page = 0;
+    const prev = pager.querySelector('[data-page="prev"]');
+    const next = pager.querySelector('[data-page="next"]');
+    const label = pager.querySelector('.page-label');
+    const update = () => {
+      const cards = [...grid.querySelectorAll('.prize-card')];
+      const count = cards.length;
+      const size = collectionPageSize();
+      const lastPage = Math.max(0, Math.ceil(count / size) - 1);
+      page = Math.max(0, Math.min(page, lastPage));
+      grid.style.setProperty('--collection-cols', String(Math.max(1, Math.min(size, count))));
+      cards.forEach((card, index) => { card.hidden = index < page * size || index >= (page + 1) * size; });
+      prev.disabled = page === 0;
+      next.disabled = page >= lastPage;
+      label.textContent = count ? `${page * size + 1}–${Math.min(count, (page + 1) * size)} of ${count}` : 'No items';
+    };
+    prev.addEventListener('click', () => { page--; update(); });
+    next.addEventListener('click', () => { page++; update(); });
+    new MutationObserver(update).observe(grid, { childList: true });
+    update();
+    return update;
+  });
+  window.addEventListener('resize', () => collectionPagers.forEach(update => update()));
+
+  // Existing CID-based art stays authoritative. Use a neutral cabinet graphic
+  // behind the art only while an image has not loaded successfully.
+  const stageImage = $('arcade-stage-art');
+  const artWindow = $('art-window');
+  const syncArt = () => artWindow.classList.toggle('has-art', stageImage.complete && stageImage.naturalWidth > 0 && stageImage.style.display !== 'none');
+  stageImage.addEventListener('load', syncArt);
+  stageImage.addEventListener('error', syncArt);
+  new MutationObserver(syncArt).observe(stageImage, { attributes:true, attributeFilter:['src','style'] });
+  syncArt();
+  $('show-title-screen').addEventListener('click', () => {
+    arcade.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+    startScreen.focus();
+  });
+
+  const collectionModal = $("collection-modal");
+  const openCollectionButton = $("open-collection-modal");
+  const closeCollectionButton = $("close-collection-modal");
+  const availableTab = $("tab-available-prizes");
+  const ownedTab = $("tab-your-nfts");
+  const availablePanel = $("panel-available-prizes");
+  const ownedPanel = $("panel-your-nfts");
+  let collectionModalReturnFocus = null;
+
+  function selectCollectionTab(which) {
+    const showOwned = which === "owned";
+    availableTab.setAttribute("aria-selected", String(!showOwned));
+    availableTab.tabIndex = showOwned ? -1 : 0;
+    ownedTab.setAttribute("aria-selected", String(showOwned));
+    ownedTab.tabIndex = showOwned ? 0 : -1;
+    availablePanel.classList.toggle("hidden", showOwned);
+    availablePanel.hidden = showOwned;
+    ownedPanel.classList.toggle("hidden", !showOwned);
+    ownedPanel.hidden = !showOwned;
+    (showOwned ? ownedTab : availableTab).focus();
+  }
+
+  function openCollectionModal() {
+    collectionModalReturnFocus = document.activeElement;
+    collectionModal.classList.remove("hidden");
+    collectionModal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("modal-open");
+    $("app-shell").inert = true;
+    selectCollectionTab("available");
+    closeCollectionButton.focus();
+  }
+
+  function closeCollectionModal() {
+    collectionModal.classList.add("hidden");
+    collectionModal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("modal-open");
+    $("app-shell").inert = false;
+    if (collectionModalReturnFocus && typeof collectionModalReturnFocus.focus === "function") collectionModalReturnFocus.focus();
+  }
+
+  openCollectionButton.addEventListener("click", openCollectionModal);
+  closeCollectionButton.addEventListener("click", closeCollectionModal);
+  availableTab.addEventListener("click", () => selectCollectionTab("available"));
+  ownedTab.addEventListener("click", () => selectCollectionTab("owned"));
+  [availableTab, ownedTab].forEach((tab, index) => tab.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      selectCollectionTab(index === 0 ? "owned" : "available");
+    }
+  }));
+  collectionModal.addEventListener("click", event => {
+    if (event.target === collectionModal) closeCollectionModal();
+  });
+  document.addEventListener("keydown", event => {
+    if (collectionModal.classList.contains("hidden")) return;
+    if (event.key === "Escape") { event.preventDefault(); closeCollectionModal(); return; }
+    if (event.key === "Tab") {
+      const focusable = [...collectionModal.querySelectorAll('button:not(:disabled),a[href],[tabindex="0"]')].filter(el => el.getClientRects().length && el.tabIndex >= 0);
+      if (!focusable.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
+
+  startScreen.addEventListener("click", () => {
+    startScreen.classList.add("hidden");
+    arcade.classList.remove("hidden");
+    $("show-title-screen").focus();
+  });
+  connectInjectedButton.addEventListener("click", connectInjected);
+  connectWCButton.addEventListener("click", connectWalletConnect);
+  $("refresh-btn").addEventListener("click", async () => {
+    // A disconnected refresh must never claim live chain data was loaded.
+    if (!contract) { setStatus("Connect a wallet to read live prize inventory."); return; }
+    if (isBusy) return;
+    if (!isBusy) {
+      hideRewardSlot();
+      setStageArt(ARCADE_ART, "Funfart Arcade idle artwork", false);
+      $("result-title").classList.add("hidden");
+      $("result-description").classList.add("hidden");
+      $("reel").textContent = "PRIZES REFRESHED";
+      $("reel-subtitle").textContent = "Ready for your next mint.";
+    }
+    try {
+      await refreshArcade();
+      setStatus("Prize inventory refreshed from the contract.", "success");
+    } catch (_) {}
+  });
+  mintButton.addEventListener("click", mintRandomPrize);
+  redeemButton.addEventListener("click", redeemCurrentPrize);
+  burnButton.addEventListener("click", burnPrizeForTicketsFromUI);
+  $("burn-prize-select").addEventListener("change", () => updateBurnEligibility().catch(e => {
+    burnButton.disabled = true;
+    $("burn-note").textContent = "Could not check burn settings: " + errorMessage(e);
+  }));
+  $("burn-amount").addEventListener("input", () => updateBurnEligibility().catch(e => {
+    burnButton.disabled = true;
+    $("burn-note").textContent = "Could not check burn settings: " + errorMessage(e);
+  }));
+  let lastVisibilityRefresh = 0;
+  document.addEventListener("visibilitychange", () => {
+    const now = Date.now();
+    if (!document.hidden && contract && now - lastVisibilityRefresh > 60000) {
+      lastVisibilityRefresh = now;
+      refreshArcade().catch(() => {});
+    }
+  });
+  $("wallet-inventory").innerHTML = '<p class="small">Connect a wallet to view owned prizes.</p>';
+
+  // Resolve fixed IPFS artwork through CID-verified browser retrieval.
+  window.addEventListener("load", () => {
+    attachImageFallback($("start-bg"), gatewayCandidates($("start-bg").getAttribute("src")), "");
+    attachImageFallback($("redeem-prize-image"), gatewayCandidates($("redeem-prize-image").getAttribute("src")), ARCADE_ART);
+    setStageArt(ARCADE_ART, "Funfart Arcade prize generator idle artwork", false);
+  });
+
+  // Restore connection status if the wallet is already authorized.
+  window.addEventListener("load", async () => {
+    if (window.ethereum && window.ethereum.selectedAddress) {
+      try { await attachWallet(window.ethereum); } catch (_) {}
+    }
+  });
+})();
+</script>
+</body>
+</html>
