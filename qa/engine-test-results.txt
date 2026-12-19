@@ -1,0 +1,11 @@
+PASS eight directional rows match supplied south-first counterclockwise grid
+PASS walking and normalized diagonal speed
+PASS all six stations reachable with proximity and cabinet hit-testing
+PASS pathfinding routes around blocked lounge furniture
+PASS manual movement cannot penetrate cabinet
+PASS all six NPCs patrol for 30 simulated seconds without fixture collision
+PASS player, NPC, target and animation clock freeze during modal pause
+PASS desktop/phone/landscape camera keeps avatar in viewport
+PASS: action tab switching, ARIA state, hidden panels, wraparound and End key
+PASS: prize pagination, boundary state and viewport-dependent page size
+PASS: artwork fallback and optional title screen

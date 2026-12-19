@@ -8,7 +8,7 @@
   <title>Funfart Arcade — Prize RNG</title>
 
   <!-- ethers v5 is used to match this single-file frontend's contract integration. -->
-  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
 
   <style>
 :root {
@@ -50,6 +50,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     @media(max-height:650px) and (max-width:740px){.scene:has(.machine.reward-mode){grid-template-rows:minmax(0,1.08fr) minmax(0,.92fr)}.result-display{max-height:42px}.machine.reward-mode #reel{font-size:1rem}}
     @media(max-width:740px){.refresh-button{min-width:31px;min-height:30px;padding:4px 6px;font-size:1rem}.console-tools{gap:4px}}
   </style>
+  <link rel="stylesheet" href="shop.css">
 </head>
 <body>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
@@ -64,7 +65,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
         <button class="brand" id="show-title-screen" type="button" aria-label="Funfart Arcade title artwork" title="View title artwork">
           <span class="brand-mark" aria-hidden="true">✳</span><span class="brand-type">FUNFART<span>ARCADE</span></span>
         </button>
-        <div class="wallet-hub">
+        <div class="wallet-hub" id="world-wallet-hub">
           <div class="wallet-indicators" aria-label="Wallet connection status">
             <span class="network-tag"><i class="led" id="network-led" aria-hidden="true"></i><span id="network-label">Not connected</span></span>
             <span class="wallet-address" id="wallet-label">Wallet: disconnected</span>
@@ -76,7 +77,33 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
         </div>
       </header>
 
-      <div class="scene">
+      <div class="shop-toolbar">
+        <div class="shop-location"><span class="shop-lamp"></span><strong>Arcade &amp; Prize Shop</strong><small>Base Sepolia · testnet</small></div>
+        <div class="shop-controls-legend">WASD / arrows · E interact · click to walk · gamepad A/B</div>
+        <div class="shop-tools"><button class="btn secondary refresh-button" id="refresh-btn" type="button" aria-label="Refresh prizes" title="Refresh prizes">↻</button><button class="btn secondary collection-button" id="open-collection-modal" type="button" aria-haspopup="dialog" aria-controls="collection-modal"><span aria-hidden="true">▦</span> Collection</button></div>
+      </div>
+      <section id="shop-stage" aria-label="Walkable arcade room">
+        <canvas id="shop-canvas" tabindex="0" aria-label="Arcade room. Move using WASD, arrows, mouse or touch. Press E near a station to interact."></canvas>
+        <div class="shop-room-label"><span>●</span> ARCADE FLOOR</div>
+        <button id="proximity-bubble" type="button" hidden><span id="proximity-name"></span><span id="proximity-action"></span></button>
+        <div id="shop-joystick" role="group" aria-label="Touch movement joystick"><span id="joystick-knob"></span></div>
+        <button id="shop-interact" type="button" disabled>Interact</button>
+        <div id="shop-hint">Walk up to a cabinet to interact</div>
+      </section>
+      <footer class="activity-bar" id="world-activity">
+        <div class="activity-label"><span class="activity-light" aria-hidden="true"></span> <span>ACTIVITY</span></div>
+        <div id="status" class="status" role="status" tabindex="0">Connect a wallet to read live prize inventory.</div>
+        <a id="contract-link" href="https://sepolia.basescan.org/address/0xd373e3b1574013C29bBE9286C7968039a8bC0cA5" target="_blank" rel="noopener noreferrer">Contract ↗</a>
+      </footer>
+    </div>
+
+    <div id="machine-overlay" class="world-dialog" role="dialog" aria-modal="true" aria-labelledby="machine-overlay-title" hidden>
+      <div class="machine-dialog">
+        <header class="machine-dialog-head">
+          <div class="machine-dialog-title"><small>Arcade paused</small><h2 id="machine-overlay-title">Prize Grab</h2></div>
+          <div class="machine-dialog-controls"><div id="machine-wallet-mount"></div><button id="close-machine" class="btn secondary" aria-label="Return to arcade" type="button">×</button></div>
+        </header>
+              <div class="scene">
         <section class="stage-card" aria-label="Prize machine and live contract statistics">
           <div class="stage-top">
             <div class="stage-name"><span class="machine-title">Prize Grab</span><span class="stage-network">BASE SEPOLIA · TESTNET</span></div>
@@ -109,7 +136,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
 
         <aside class="console" aria-label="Arcade controls">
           <div class="console-top">
-            <div class="console-heading"><h2>Play &amp; collect</h2><div class="console-tools"><button class="btn secondary refresh-button" id="refresh-btn" type="button" aria-label="Refresh prizes" title="Refresh prizes">↻</button><button class="btn secondary collection-button" id="open-collection-modal" type="button" aria-haspopup="dialog" aria-controls="collection-modal"><span aria-hidden="true">▦</span> Collection</button></div></div>
+            <div class="console-heading"><h2>Play &amp; collect</h2></div>
             <div class="action-tabs" role="tablist" aria-label="Arcade actions">
               <button class="action-tab" id="action-mint" type="button" role="tab" aria-selected="true" aria-controls="panel-mint" tabindex="0"><span class="tab-icon" aria-hidden="true">✦</span> Grab</button>
               <button class="action-tab" id="action-redeem" type="button" role="tab" aria-selected="false" aria-controls="panel-redeem" tabindex="-1"><span class="tab-icon" aria-hidden="true">▱</span> Redeem</button>
@@ -161,13 +188,14 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
         </aside>
       </div>
 
-      <footer class="activity-bar">
-        <div class="activity-label"><span class="activity-light" aria-hidden="true"></span> <span>ACTIVITY</span></div>
-        <div id="status" class="status" role="status" tabindex="0">Connect a wallet to read live prize inventory.</div>
-        <a id="contract-link" href="https://sepolia.basescan.org/address/0xd373e3b1574013C29bBE9286C7968039a8bC0cA5" target="_blank" rel="noopener noreferrer">Contract ↗</a>
-      </footer>
-    </div>
 
+        <div id="machine-activity-mount"></div>
+      </div>
+      <span id="machine-extra-status" role="status" class="hidden">Transaction in progress. Finish in your wallet.</span>
+    </div>
+    <div id="notice-overlay" class="world-dialog" role="dialog" aria-modal="true" aria-labelledby="notice-title" hidden>
+      <div class="notice-card"><h2 id="notice-title"></h2><p id="notice-body"></p><button id="notice-close" class="btn primary" type="button">Return to arcade</button></div>
+    </div>
     <div id="collection-modal" class="collection-modal hidden" role="dialog" aria-modal="true" aria-labelledby="collection-modal-title" aria-hidden="true">
       <div class="collection-dialog" role="document">
         <div class="collection-dialog-header"><div><div class="panel-kicker">Collection browser</div><h2 id="collection-modal-title">Prizes &amp; Your NFTs</h2></div><button class="btn secondary collection-close" id="close-collection-modal" type="button" aria-label="Close collection browser">×</button></div>
@@ -178,6 +206,9 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     </div>
   </main>
 
+<script src="shop-engine.js"></script>
+<script src="shop-render.js"></script>
+<script src="shop-ui.js"></script>
 <script>
 (() => {
   "use strict";
@@ -237,6 +268,10 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     }
     return fetchVerified;
   })();
+
+  // Keep the offline room playable if remote IPFS modules are unavailable.
+  // Consumers of this promise still receive the original rejection.
+  verifiedFetchReady.catch(() => {});
 
   // Serialize complete page-level requests and share duplicate CID/path requests.
   // The HTTP-only Helia configuration above is the transport-level change; this
@@ -1527,6 +1562,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   }
 
   function openCollectionModal() {
+    if (stationMode || stationPending || walletPending) return;
     collectionModalReturnFocus = document.activeElement;
     collectionModal.classList.remove("hidden");
     collectionModal.setAttribute("aria-hidden", "false");
@@ -1542,6 +1578,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     document.body.classList.remove("modal-open");
     $("app-shell").inert = false;
     if (collectionModalReturnFocus && typeof collectionModalReturnFocus.focus === "function") collectionModalReturnFocus.focus();
+    shop?.focus();
   }
 
   openCollectionButton.addEventListener("click", openCollectionModal);
@@ -1569,13 +1606,136 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     }
   });
 
+  // Game-to-Web3 presentation bridge. Transaction handlers below remain the
+  // sole intentional entry points to existing write functions.
+  const machineOverlay = $("machine-overlay"), noticeOverlay = $("notice-overlay");
+  const shell = $("app-shell"), worldWallet = $("world-wallet-hub"), worldActivity = $("world-activity");
+  const walletHome = worldWallet.parentElement, activityHome = worldActivity.parentElement;
+  let stationMode = null, stationPending = false, walletPending = false, shop = null;
+  const modalVisible = () => !machineOverlay.hidden || !noticeOverlay.hidden ||
+    !collectionModal.classList.contains("hidden") || arcade.classList.contains("hidden");
+  const lockClose = () => {
+    $("close-machine").disabled = stationPending || walletPending || isBusy;
+    machineOverlay.dataset.busy = String(stationPending || walletPending || isBusy);
+  };
+  function openStation(target) {
+    if (stationMode || stationPending || walletPending || isBusy || modalVisible()) return;
+    if (target.action === "collection") { openCollectionModal(); return; }
+    if (target.action === "future" || target.action === "npc") {
+      $("notice-title").textContent = target.title;
+      $("notice-body").textContent = target.action === "future"
+        ? "Coming soon. This placeholder cabinet has no contract or mint function configured."
+        : target.sub;
+      shell.inert = true; noticeOverlay.hidden = false;
+      $("notice-close").focus(); return;
+    }
+    if (!["mint","redeem","burn"].includes(target.action)) return;
+    stationMode = target.action;
+    selectAction($("action-" + stationMode));
+    // Reset only the stage presentation; no contract calls or reward simulation.
+    hideRewardSlot();
+    $("result-title").classList.add("hidden");
+    $("result-description").classList.add("hidden");
+    $("reel").classList.remove("spinning");
+    $("reel").textContent = stationMode === "redeem" ? "TICKET EXCHANGE" : "READY WHEN YOU ARE";
+    $("reel-subtitle").textContent = stationMode === "redeem" ? "Review your ticket and prize before confirming." : "Review the mint price and confirm in your wallet.";
+    setStageArt(ARCADE_ART, "Funfart Arcade idle artwork", false);
+    machineOverlay.dataset.action = stationMode;
+    $("machine-overlay-title").textContent = target.title;
+    $("machine-wallet-mount").appendChild(worldWallet);
+    $("machine-activity-mount").appendChild(worldActivity);
+    shell.inert = true;
+    machineOverlay.hidden = false;
+    lockClose();
+    $("close-machine").focus();
+    // Reveal the genuine contract UI but do not request a signature yet.
+  }
+  function closeStation() {
+    if (!stationMode || stationPending || walletPending || isBusy) return;
+    machineOverlay.hidden = true;
+    walletHome.appendChild(worldWallet);
+    activityHome.appendChild(worldActivity);
+    stationMode = null; delete machineOverlay.dataset.action;
+    shell.inert = false;
+    shop?.reset();shop?.focus();
+  }
+  function closeNotice() {
+    if (noticeOverlay.hidden) return;
+    noticeOverlay.hidden = true; shell.inert = false; shop?.reset();shop?.focus();
+  }
+  async function runStationAction(mode, fn) {
+    if (stationMode !== mode || machineOverlay.hidden || stationPending || walletPending || isBusy) return;
+    const btn = mode === "mint" ? mintButton : mode === "redeem" ? redeemButton : burnButton;
+    if (btn.disabled) return;
+    stationPending = true; lockClose();
+    try { await fn(); }
+    catch (error) { setStatus(errorMessage(error), "error"); }
+    finally { stationPending = false; lockClose(); }
+  }
+  async function runWalletAction(fn) {
+    if (walletPending || stationPending || isBusy) return;
+    walletPending = true; lockClose();shop?.reset();
+    try { await fn(); }
+    finally { walletPending = false; lockClose(); }
+  }
+  $("close-machine").addEventListener("click", closeStation);
+  $("notice-close").addEventListener("click", closeNotice);
+  const focusables = el => [...el.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href],[tabindex="0"]')]
+    .filter(e => e.getClientRects().length && e.tabIndex >= 0 && !e.closest('[hidden]'));
+  const currentDialog = () => !noticeOverlay.hidden ? noticeOverlay : !machineOverlay.hidden ? machineOverlay :
+    !collectionModal.classList.contains("hidden") ? collectionModal : arcade.classList.contains("hidden") ? startScreen : null;
+  function padUI(command) {
+    if (stationPending || walletPending || isBusy || document.hidden) return;
+    const dialog = currentDialog(); if (!dialog) return;
+    if (command === "back") {
+      if (dialog === machineOverlay) closeStation();
+      else if (dialog === noticeOverlay) closeNotice();
+      else if (dialog === collectionModal) closeCollectionModal();
+      else if (dialog === startScreen) startScreen.click();
+      return;
+    }
+    if (dialog === startScreen) { if (command === "select") startScreen.click(); return; }
+    const list = focusables(dialog); if (!list.length) return;
+    const active = document.activeElement;
+    if (command === "select") {
+      // Controller A only activates a button AFTER a separate navigation action
+      // focused it. Opening a cabinet focuses the close button by default.
+      if (list.includes(active) && active.matches("button,a[href]")) active.click();
+      return;
+    }
+    if (active?.matches("select,input[type=number]") && (command === "left" || command === "right")) {
+      const delta = command === "right" ? 1 : -1;
+      if (active.tagName === "SELECT") { active.selectedIndex = Math.max(0, Math.min(active.options.length-1,active.selectedIndex+delta));active.dispatchEvent(new Event("change",{bubbles:true})); }
+      else { if(delta>0)active.stepUp();else active.stepDown();active.dispatchEvent(new Event("input",{bubbles:true})); }
+      return;
+    }
+    let i = list.indexOf(active);
+    const step = command === "right" || command === "down" ? 1 : -1;
+    list[(i<0?0:(i+step+list.length)%list.length)].focus();
+  }
+  document.addEventListener("keydown", event => {
+    const dialog = currentDialog();
+    if (dialog !== machineOverlay && dialog !== noticeOverlay) return;
+    if (event.key === "Escape") {event.preventDefault();dialog===machineOverlay?closeStation():closeNotice();return;}
+    if (event.key === "Tab") {
+      const list = focusables(dialog);if(!list.length){event.preventDefault();return;}
+      if(!list.includes(document.activeElement)){event.preventDefault();list[0].focus();}
+      else if(event.shiftKey&&document.activeElement===list[0]){event.preventDefault();list[list.length-1].focus();}
+      else if(!event.shiftKey&&document.activeElement===list[list.length-1]){event.preventDefault();list[0].focus();}
+    }
+  });
+  shop = window.FunfartShop.mount({
+    isPaused: () => modalVisible() || stationPending || walletPending || isBusy,
+    onInteract: openStation, onPadUI: padUI
+  });
+
   startScreen.addEventListener("click", () => {
     startScreen.classList.add("hidden");
     arcade.classList.remove("hidden");
-    $("show-title-screen").focus();
+    shop?.focus();
   });
-  connectInjectedButton.addEventListener("click", connectInjected);
-  connectWCButton.addEventListener("click", connectWalletConnect);
+  connectInjectedButton.addEventListener("click", () => runWalletAction(connectInjected));
+  connectWCButton.addEventListener("click", () => runWalletAction(connectWalletConnect));
   $("refresh-btn").addEventListener("click", async () => {
     // A disconnected refresh must never claim live chain data was loaded.
     if (!contract) { setStatus("Connect a wallet to read live prize inventory."); return; }
@@ -1593,9 +1753,9 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
       setStatus("Prize inventory refreshed from the contract.", "success");
     } catch (_) {}
   });
-  mintButton.addEventListener("click", mintRandomPrize);
-  redeemButton.addEventListener("click", redeemCurrentPrize);
-  burnButton.addEventListener("click", burnPrizeForTicketsFromUI);
+  mintButton.addEventListener("click", () => runStationAction("mint", mintRandomPrize));
+  redeemButton.addEventListener("click", () => runStationAction("redeem", redeemCurrentPrize));
+  burnButton.addEventListener("click", () => runStationAction("burn", burnPrizeForTicketsFromUI));
   $("burn-prize-select").addEventListener("change", () => updateBurnEligibility().catch(e => {
     burnButton.disabled = true;
     $("burn-note").textContent = "Could not check burn settings: " + errorMessage(e);

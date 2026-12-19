@@ -12,7 +12,7 @@ class Contract {
  async balanceOf(addr,id){return bn(f.balances[String(id)]||0)} async balanceOfBatch(addresses,ids){return ids.map(id=>bn(f.balances[String(id)]||0))}
  async ticketTypes(){return {value:bn(10),enabled:true,exists:true}} async prizeRedemptionCost(){return bn(10)} async ticketReserve(){return '0x2222222222222222222222222222222222222222'}
  async prizeBurnTicketId(){return bn(10)} async prizeBurnTicketsPerUnit(){return bn(2)}
- async mint(options){if(String(options.value)!=='1000000000000000')throw Error('wrong price');f.mints++;f.balances['1']++;return {hash:'0x'+'a'.repeat(64),wait:async()=>({status:1,logs:[{address:proxy,parsed:{name:'PrizeMinted',args:{recipient:wallet,tokenId:bn(1),mintNumber:bn(f.mints)}}}]})}}
+ async mint(options){if(f.delayMs)await new Promise(r=>setTimeout(r,f.delayMs));if(String(options.value)!=='1000000000000000')throw Error('wrong price');f.mints++;f.balances['1']++;return {hash:'0x'+'a'.repeat(64),wait:async()=>({status:1,logs:[{address:proxy,parsed:{name:'PrizeMinted',args:{recipient:wallet,tokenId:bn(1),mintNumber:bn(f.mints)}}}]})}}
  async redeem(ids,counts,id){if(String(ids[0])!=='10'||counts[0]!==1||String(id)!=='11')throw Error('wrong redemption');f.redemptions++;f.balances['10']--;f.balances['11']++;return {hash:'0x'+'b'.repeat(64),wait:async()=>({status:1,logs:[]})}}
  async burnPrizeForTickets(id,amount){f.burns++;f.lastBurn=[id,String(amount)];f.balances[String(id)]-=Number(amount);f.balances['10']+=Number(amount)*2;return {hash:'0x'+'c'.repeat(64),wait:async()=>({status:1,logs:[]})}}
 }
