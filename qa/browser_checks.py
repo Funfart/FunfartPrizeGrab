@@ -37,6 +37,19 @@ def inframe(page,sel):
 def closed(page):
  page.locator('#close-machine').click()
  page.wait_for_function("!FunfartShop.snapshot().paused")
+def win_claw(page):
+ move_to(page,'claw');assert page.locator('#claw-overlay').is_visible();page.wait_for_function("FunfartShop.snapshot().paused")
+ before=snap(page);inframe(page,'#claw-canvas');inframe(page,'#claw-drop')
+ assert not page.locator('#claw-reward-choices').is_visible()
+ page.locator('#claw-canvas').focus();page.keyboard.down('ArrowLeft')
+ page.wait_for_function("FunfartClaw.snapshot().x<=355");page.keyboard.up('ArrowLeft')
+ page.keyboard.press('Space');page.wait_for_function("FunfartClaw.snapshot().phase==='carry'",timeout=8000)
+ page.keyboard.down('ArrowRight');page.wait_for_function("FunfartClaw.snapshot().x>=705");page.keyboard.up('ArrowRight')
+ page.keyboard.press('Space');page.wait_for_function("FunfartClaw.snapshot().phase==='win'",timeout=5000)
+ assert before['time']==snap(page)['time'] and before['npcs']==snap(page)['npcs']
+ assert page.locator('#claw-reward-choices').is_visible()
+ inframe(page,'#claw-reward-mint');inframe(page,'#claw-reward-redeem')
+ return before
 with sync_playwright() as p:
  options={'headless':True,'args':['--no-sandbox']}
  if os.environ.get('CHROMIUM_EXECUTABLE'): options['executable_path']=os.environ['CHROMIUM_EXECUTABLE']
@@ -68,7 +81,69 @@ with sync_playwright() as p:
  page.wait_for_function('document.querySelector("#status").textContent.includes("Mint confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');assert page.locator('#result-title').inner_text()=='YOU WON: Fixture Prize 1';assert page.evaluate('window.__fixture.mints')==1;assert page.locator('#tx-link').is_visible();closed(page);record('PASS proximity only, explicit mint, pending-close guard, event reward and resume')
  move_to(page,'redeem');assert page.locator('#panel-redeem').is_visible();page.wait_for_function('!document.querySelector("#redeem-btn").disabled');page.locator('#redeem-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Redemption confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');assert page.evaluate('window.__fixture.redemptions')==1;closed(page);record('PASS redemption overlay and transaction fixture')
  move_to(page,'burn');assert page.locator('#panel-burn').is_visible();page.locator('#burn-prize-select').select_option('1');page.locator('#burn-amount').fill('2');page.wait_for_function('document.querySelector("#burn-total").textContent==="4 tickets"');page.on('dialog',lambda d:d.accept());page.locator('#burn-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Prize burned and ticket reward")');page.wait_for_function('!document.querySelector("#close-machine").disabled');assert page.evaluate('window.__fixture.lastBurn')==['1','2'];closed(page);record('PASS recycle overlay and transaction fixture')
- move_to(page,'future-a');assert page.locator('#notice-overlay').is_visible();assert 'Coming soon' in page.locator('#notice-body').inner_text();page.locator('#notice-close').click();assert page.evaluate('window.__fixture.mints')==1;record('PASS future machine cannot mint')
+ before=win_claw(page);assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[1,1]
+ # Victory chooser must remain visible without page scrolling at phone sizes.
+ for width,height in [(320,568),(390,844),(844,390),(1440,900)]:
+  page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(200)
+  inframe(page,'#claw-reward-mint');inframe(page,'#claw-reward-redeem')
+  assert page.evaluate("({w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight})")=={'w':width,'h':height}
+ record('PASS victory reward choices fit phone portrait, landscape and desktop')
+ # A victory is not a mint. Select a review, then change mind before a transaction.
+ page.locator('#claw-reward-mint').click();assert page.locator('#panel-mint').is_visible();assert not page.locator('#claw-overlay').is_visible()
+ assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[1,1];assert before['time']==snap(page)['time']
+ page.keyboard.press('Escape');assert page.locator('#claw-reward-choices').is_visible();assert page.evaluate("FunfartClaw.snapshot().phase")=='win'
+ page.locator('#claw-reward-redeem').click();assert page.locator('#panel-redeem').is_visible();assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[1,1]
+ page.locator('#close-machine').click();assert page.locator('#claw-reward-choices').is_visible()
+ # Controller A on focused reward choice enters review only.
+ page.evaluate("window.__pad.buttons[0].pressed=true");page.wait_for_function("!document.querySelector('#machine-overlay').hidden");page.evaluate("window.__pad.buttons[0].pressed=false")
+ assert page.locator('#panel-mint').is_visible();assert page.evaluate('window.__fixture.mints')==1
+ page.locator('#mint-btn').click();page.wait_for_function('document.querySelector("#close-machine").disabled');page.keyboard.press('Escape');assert page.locator('#machine-overlay').is_visible()
+ page.wait_for_function('document.querySelector("#status").textContent.includes("Mint confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled')
+ assert page.evaluate('window.__fixture.mints')==2;assert page.locator('#result-title').inner_text()=='YOU WON: Fixture Prize 1';assert before['time']==snap(page)['time'];closed(page)
+ record('PASS Claw Grab win, options, reversible review, controller select, paid mint, freeze and resume')
+ before=win_claw(page);tickets=page.evaluate('window.__fixture.balances["10"]');page.locator('#claw-reward-redeem').click()
+ assert page.evaluate('window.__fixture.redemptions')==1;assert page.locator('#panel-redeem').is_visible()
+ page.wait_for_function('!document.querySelector("#redeem-btn").disabled');page.locator('#redeem-btn').click()
+ page.wait_for_function('document.querySelector("#status").textContent.includes("Redemption confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled')
+ assert page.evaluate('window.__fixture.redemptions')==2;assert page.evaluate('window.__fixture.balances["10"]')==tickets-1;assert before['time']==snap(page)['time'];closed(page)
+ record('PASS Claw Grab win, explicit redemption and updated ticket balance')
+ before=win_claw(page);page.locator('#claw-restart').click();assert page.evaluate("FunfartClaw.snapshot().phase")=='aim';assert not page.locator('#claw-reward-choices').is_visible()
+ page.locator('#claw-close').click();page.wait_for_function("!FunfartShop.snapshot().paused")
+ record('PASS winning round can reset or exit without additional transactions')
+ move_to(page,'future-b');assert page.locator('#notice-overlay').is_visible();assert 'Coming soon' in page.locator('#notice-body').inner_text();page.locator('#notice-close').click();assert page.evaluate('window.__fixture.mints')==2;record('PASS future machine cannot mint')
  move_to(page,'collection');assert page.locator('#collection-modal').is_visible();assert page.locator('#prize-grid .prize-card:visible').count()==3;page.locator('[data-grid="prize-grid"] [data-page="next"]').click();assert page.locator('[data-grid="prize-grid"] .page-label').inner_text()=='4–6 of 8';page.locator('#close-collection-modal').click();record('PASS physical collection counter and pagination')
- assert not errors,errors;browser.close()
+ assert not errors,errors;page.close()
+ # Enable the reserved sample only in this independent browser fixture.
+ # Do not edit the user's manifest, deployment or default placeholder.
+ page=browser.new_page(viewport={'width':1440,'height':900})
+ def intercept_demo(route):
+  if route.request.url==url+'arcade-registry.js':
+   registry=(APP/'arcade-registry.js').read_text()
+   enabled=registry.replace("id:'future-b',gameId:'combo-demo',enabled:false","id:'future-b',gameId:'combo-demo',enabled:true",1)
+   assert registry!=enabled
+   return route.fulfill(content_type='application/javascript',body=enabled)
+  return intercept(route)
+ page.route('**/*',intercept_demo)
+ page.add_init_script('window.ethereum={request:async({method})=>method==="eth_chainId"?"0x14a34":["0x1111111111111111111111111111111111111111"],on(){}};')
+ errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(url,wait_until='load');page.wait_for_function("typeof FunfartShop.snapshot==='function'")
+ assert page.evaluate("FunfartShopEngine.machines.find(m=>m.id==='future-b').action")=='game'
+ page.locator('#connect-injected').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Wallet connected")')
+ def combo_win():
+  move_to(page,'future-b')
+  page.wait_for_function("FunfartArcadeHost.snapshot().session?.phase==='playing'")
+  assert page.locator('#claw-title').inner_text()=='Combo Challenge'
+  assert not page.locator('#claw-reward-choices').is_visible()
+  page.locator('#claw-canvas').focus()
+  for key,expr in [('ArrowLeft','<=195'),('ArrowRight','>=615'),('ArrowLeft','<=405')]:
+   page.keyboard.down(key);page.wait_for_function('FunfartArcadeHost.snapshot().game.x'+expr);page.keyboard.up(key);page.keyboard.press('Space')
+  page.wait_for_function("FunfartArcadeHost.snapshot().session.phase==='won'")
+  assert page.locator('#claw-reward-choices').is_visible()
+ combo_win();assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[0,0]
+ page.locator('#claw-reward-mint').click();assert 'Combo Challenge' in page.locator('#machine-overlay-title').inner_text();assert page.evaluate('window.__fixture.mints')==0
+ page.locator('#mint-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Mint confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');closed(page)
+ combo_win();assert page.evaluate('window.__fixture.redemptions')==0
+ page.locator('#claw-reward-redeem').click();page.wait_for_function('!document.querySelector("#redeem-btn").disabled')
+ page.locator('#redeem-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Redemption confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');closed(page)
+ assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[1,1]
+ assert not errors,errors;record('PASS opt-in Combo game module loads via registry; shares both unchanged transaction reviews');browser.close()
 (TEST/'results.txt').write_text('\n'.join(result)+'\n');srv.shutdown()

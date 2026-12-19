@@ -1,0 +1,44 @@
+FUNFART ARCADE WORLD — MODULAR ARCADE NFT REWARD DEVELOPMENT KIT
+Node runtime:
+v24.24.0
+PASS exact original Web3 core: contract, ABI, wallet, transaction, supply/ticket checks, inventory, metadata
+PASS every prior archive file retained; only expected nine integration/QA files changed; all original art and gameplay engine retained
+PASS original DOM IDs preserved, new IDs unique, local files resolve, browser QA syntax
+PASS default room preview pixel-identical to prior canvas render
+PASS production, game module and inline JavaScript syntax
+PASS eight directional rows match supplied south-first counterclockwise grid
+PASS walking and normalized diagonal speed
+PASS all six stations reachable with proximity and cabinet hit-testing
+PASS pathfinding routes around blocked lounge furniture
+PASS manual movement cannot penetrate cabinet
+PASS all six NPCs patrol for 30 simulated seconds without fixture collision
+PASS player, NPC, target and animation clock freeze during modal pause
+PASS desktop/phone/landscape camera keeps avatar in viewport
+PASS: action tab switching, ARIA state, hidden panels, wraparound and End key
+PASS: prize pagination, boundary state and viewport-dependent page size
+PASS: artwork fallback and optional title screen
+PASS source-inspired three-toy layout and movement clamps
+PASS drop, lock motion during descent, detect grip, retract with one toy
+PASS carry to visible chute, release, win once and freeze final result
+PASS miss retracts without winning or soft-lock
+PASS failed delivery returns toy to play and allows retry
+PASS fresh game resets all local state
+PASS mounted overlay: one animation loop, keyboard aim and drop
+PASS touch/pointer hold, cancellation, release, local victory, explicit choice and back
+PASS controller movement, A drop/release, win delegates to dialog menu, restart
+PASS exit, clean re-entry, blur input reset, Escape lifecycle
+PASS pre-win and miss cannot unlock either choice; victory itself sends no calls
+PASS controller/mouse choices enter the correct existing review; cancel returns to same victory; no charge
+PASS disconnected/disabled gating, exact on-chain mint value via fixture, pending duplicate and close guards, event reveal
+PASS actual redemption handler uses #10 × 1 for #11, confirmed refresh and return to arcade
+PASS insufficient ticket never reaches redeem even with stale enabled control
+PASS paused contract, wallet rejection and reverted receipt show no NFT reveal; close recovers
+PASS opt-in second game loaded from local module and both paid mint / ticket redemption paths reuse the original handlers
+PASS existing stand-alone mint, redeem and recycle stations remain accessible
+PASS default placeholder disabled, constrained local module path, duplicate/reserved ID validation, lazy cache and retry
+PASS single active session, no choices while loading, late module cannot resurrect a closed cabinet
+PASS missing or malformed module fails closed; retry works; already-won initial state rejected
+PASS 2D keyboard/touch/controller driver, victory freeze, review rejection/back, one active review, stale reference and replay isolation
+PASS reviewed actual demo start/win canvas and preserved room preview; default production sample remains disabled.
+NOT RUN live browser regression: no usable Chromium/WebKit/Firefox executable is installed. Browser test source verified and updated.
+NOT RUN real touch/controller hardware, real wallet or live blockchain tests. Transaction tests used offline fixtures only.

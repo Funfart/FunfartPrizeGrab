@@ -1,0 +1,31 @@
+FUNFART PIXEL ARCADE + CLAW GRAB — DEVELOPMENT EVIDENCE
+Node version:
+v24.24.0
+PASS eight directional rows match supplied south-first counterclockwise grid
+PASS walking and normalized diagonal speed
+PASS all six stations reachable with proximity and cabinet hit-testing
+PASS pathfinding routes around blocked lounge furniture
+PASS manual movement cannot penetrate cabinet
+PASS all six NPCs patrol for 30 simulated seconds without fixture collision
+PASS player, NPC, target and animation clock freeze during modal pause
+PASS desktop/phone/landscape camera keeps avatar in viewport
+PASS: action tab switching, ARIA state, hidden panels, wraparound and End key
+PASS: prize pagination, boundary state and viewport-dependent page size
+PASS: artwork fallback and optional title screen
+PASS source-inspired three-toy layout and movement clamps
+PASS drop, lock motion during descent, detect grip, retract with one toy
+PASS carry to visible chute, release, win once and freeze final result
+PASS miss retracts without winning or soft-lock
+PASS failed delivery returns toy to play and allows retry
+PASS fresh game resets all local state
+PASS mounted overlay: one animation loop, keyboard aim and drop
+PASS touch/pointer hold, cancellation, release, local victory
+PASS controller movement, A drop/release, restart
+PASS exit, clean re-entry, blur input reset, Escape lifecycle
+PASS all original Web3 contract, wallet, mint, redeem, burn and metadata core source byte-identical to baseline.
+PASS all prior files preserved; only four app integration surfaces and expected QA and previews modified.
+PASS JavaScript syntax; browser fixture Python syntax.
+PASS original HTML IDs retained, no duplicate IDs; local script and style references resolve.
+PASS 17 local custom PNG assets; three actual canvas-rendered review PNGs.
+NOT RUN browser regression: Chromium executable missing from installed wrapper path.
+NOT RUN live chain / real wallet checks: no network transactions attempted.

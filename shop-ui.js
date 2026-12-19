@@ -7,6 +7,7 @@ function mount(opts){
  const prompt=$('proximity-bubble'),promptName=$('proximity-name'),promptText=$('proximity-action'),act=$('shop-interact'),hint=$('shop-hint'),joy=$('shop-joystick'),knob=$('joystick-knob');
  const s=E.createState(),images={},keys=new Set();let pointerId=null,touch={x:0,y:0},camera={x:0,y:0,scale:1,ox:0,oy:0},cw=1,ch=1,dpr=1,prev=performance.now(),lastNear=null,gamepadButtons=[],navAt=0,wasPaused=false,gamepadArmed=false,lastPadIndex=null;
  for(const sp of E.sprites){const im=new Image();im.src='assets/sprites/'+sp.file;images[sp.id]=im;im.addEventListener('error',()=>{hint.textContent='One sprite failed to load. Other characters remain playable.'});}
+ images.art={};const artFiles={...R.artFiles};for(const m of E.machines)if(m.artFile)artFiles[m.id]=m.artFile;for(const [id,file] of Object.entries(artFiles)){const im=new Image();im.src="assets/arcade/"+file;images.art[id]=im;im.addEventListener("error",()=>{hint.textContent="One arcade art asset could not load. Fallback art remains playable."});}
  const paused=()=>document.hidden||opts.isPaused();
  const reset=()=>{keys.clear();touch={x:0,y:0};if(pointerId!==null){try{joy.releasePointerCapture(pointerId)}catch{}}pointerId=null;knob.style.transform='translate(-50%, -50%)';s.player.path=[];s.target=null;s.player.moving=false;};
  function syncPause(){
@@ -63,7 +64,7 @@ function mount(opts){
  for(const name of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(name,release);
  function controller(){
   const pads=navigator.getGamepads?navigator.getGamepads():[],pad=Array.from(pads||[]).find(p=>p&&p.connected);
-  if(!pad){gamepadButtons=[];gamepadArmed=false;lastPadIndex=null;return{x:0,y:0}}
+  if(!pad){opts.onPadGame?.({x:0,y:0,select:false,back:false});gamepadButtons=[];gamepadArmed=false;lastPadIndex=null;return{x:0,y:0}}
   if(lastPadIndex!==pad.index){lastPadIndex=pad.index;gamepadArmed=false;gamepadButtons=[]}
   const b=pad.buttons.map(b=>b.pressed),pressed=i=>!!b[i]&&!gamepadButtons[i],rawx=pad.axes[0]||0,rawy=pad.axes[1]||0,dead=v=>Math.abs(v)>.24?v:0;
   const dx=dead(rawx)+(b[15]?1:0)-(b[14]?1:0),dy=dead(rawy)+(b[13]?1:0)-(b[12]?1:0);
@@ -71,6 +72,7 @@ function mount(opts){
   if(!gamepadArmed&&!b[0]&&!b[1]&&Math.abs(dx)+Math.abs(dy)<.1)gamepadArmed=true;
   if(gamepadArmed){
    if(paused()){
+    if(opts.onPadGame?.({x:dx,y:dy,select:pressed(0),back:pressed(1)})){gamepadButtons=b;return {x:0,y:0};}
     const now=performance.now();
     if((Math.abs(dx)>.45||Math.abs(dy)>.45)&&now>navAt){opts.onPadUI?.(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));navAt=now+250}
     if(pressed(0))opts.onPadUI?.('select');

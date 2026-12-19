@@ -1,5 +1,5 @@
 /* Funfart Arcade: deterministic room simulation; no wallet or network code. */
-(function(root,factory){ const api=factory(); if(typeof module==='object'&&module.exports)module.exports=api;else root.FunfartShopEngine=api; })(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){ if(typeof module==='object'&&module.exports)module.exports=factory(require('./arcade-registry.js'));else root.FunfartShopEngine=factory(root.FunfartArcadeRegistry); })(typeof globalThis!=='undefined'?globalThis:this,function(Registry){
 'use strict';
 const W=1120,H=760,R=15,STEP=20;
 const bounds={left:36,right:1084,top:112,bottom:719};
@@ -7,8 +7,7 @@ const machines=[
  {id:'mint',label:'PRIZE GRAB',title:'Prize Grab',sub:'Random NFT mint',color:'#a8fa58',x:104,y:105,w:142,h:144,action:'mint'},
  {id:'redeem',label:'REDEEM',title:'Prize Redemption',sub:'Trade 10 points',color:'#6edee9',x:302,y:105,w:142,h:144,action:'redeem'},
  {id:'burn',label:'RECYCLE',title:'Prize Recycler',sub:'Burn prizes for tickets',color:'#ffa0c8',x:500,y:105,w:142,h:144,action:'burn'},
- {id:'future-a',label:'MYSTERY',title:'Mystery Cabinet',sub:'Coming soon',color:'#c49af4',x:698,y:105,w:142,h:144,action:'future'},
- {id:'future-b',label:'COMBO',title:'Combo Challenge',sub:'Coming soon',color:'#ffc174',x:896,y:105,w:142,h:144,action:'future'},
+ ...Registry.cabinets(),
  {id:'collection',label:'COLLECTION',title:'Collection Counter',sub:'Browse prizes & your NFTs',color:'#6edee9',x:788,y:558,w:250,h:100,action:'collection',side:'above'}
 ].map(m=>({...m,ax:m.x+m.w/2,ay:m.side==='above'?m.y-34:m.y+m.h+34,range:73}));
 const obstacles=[...machines.map(m=>({x:m.x+4,y:m.y+46,w:m.w-8,h:m.h-46})),

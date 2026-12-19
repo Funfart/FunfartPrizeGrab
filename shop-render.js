@@ -1,4 +1,4 @@
-/* Procedural placeholder arcade art. Replace cabinet drawing with authored textures later. */
+/* Local original pixel art renderer. Procedural shapes are retained only as a missing-asset fallback. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FunfartShopRender=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 function round(c,x,y,w,h,r=5){c.beginPath();c.roundRect(x,y,w,h,r);}
@@ -21,7 +21,7 @@ function cabinet(c,m,t,active){
  box(c,x+20,y+45,w-40,53,g,null,3);
  for(let yy=y+49;yy<y+98;yy+=5){c.fillStyle='#ffffff08';c.fillRect(x+22,yy,w-44,1);}
  if(offline){text(c,'SOON',x+w/2,y+67,20,'#b4a7c9');text(c,'STANDBY',x+w/2,y+87,10,'#736881');}
- else {text(c,m.action==='mint'?'✦':m.action==='redeem'?'◆':'↻',x+w/2,y+68,36,color,'center',900);text(c,m.action==='mint'?'NFT PRIZE':m.action==='redeem'?'TICKET TRADE':'PRIZE BURN',x+w/2,y+90,9,'#ded2e9');}
+ else {text(c,m.action==='mint'?'✦':m.action==='redeem'?'◆':m.action==='game'?'▶':'↻',x+w/2,y+68,36,color,'center',900);text(c,m.action==='mint'?'NFT PRIZE':m.action==='redeem'?'TICKET TRADE':m.action==='game'?'PLAY TO UNLOCK':'PRIZE BURN',x+w/2,y+90,9,'#ded2e9');}
  poly(c,[[x+13,y+103],[x+w-13,y+103],[x+w-8,y+119],[x+8,y+119]],'#685071','#241930');
  c.fillStyle='#1c1329';c.fillRect(x+25,y+107,9,9);c.fillStyle=offline?'#826e8c':color;c.beginPath();c.arc(x+29,y+106,5,0,Math.PI*2);c.fill();c.beginPath();c.arc(x+w-32,y+111,4,0,Math.PI*2);c.fill();
  box(c,x+11,y+122,w-22,h-126,'#1b172a','#4b3b5f',3);box(c,x+w/2-22,y+128,44,5,'#0a0815');lamp(c,x+w-22,y+128,offline?'#746780':color);
@@ -90,13 +90,35 @@ function sprite(c,a,images,E,player){
  }else{box(c,x-14,y-43,28,41,player?'#a7ee6c':'#bb8dda','#262035',10);text(c,'?',x,y-23,16,'#201a30')}
  if(player){box(c,x-23,y-size-15,46,16,'#b6ff75',null,5);text(c,'YOU',x,y-size-7,10,'#201b24','center',1000);}
 }
+const artFiles={
+ floor:'room-floor.png',mint:'cabinet-mint.png',redeem:'cabinet-redeem.png',burn:'cabinet-burn.png',claw:'cabinet-claw.png',future:'cabinet-future.png',
+ collection:'counter.png',lounge:'lounge.png',sofa:'sofa.png',vending:'vending.png',shelf:'shelf.png',plant:'plant.png'
+};
+function available(im){return !!im&&(typeof im.naturalWidth==='number'?im.naturalWidth>0:im.width>0);}
+function pixel(c,im,x,y,w,h){c.save();c.imageSmoothingEnabled=false;c.drawImage(im,x,y,w,h);c.restore();}
+function prop(c,art,id,x,y,w,h,fallback){const im=art[id];if(available(im))pixel(c,im,x,y,w,h);else fallback();}
+function machineArt(c,m,art,state,active){
+ const k=m.action,im=m.gameId?(m.artFile?art[m.id]:null):art[k];if(!available(im)){if(k==='collection')collection(c,m,active);else cabinet(c,m,state.time,active);return;}
+ shadow(c,m.x+m.w/2,m.y+m.h-2,m.w*.53,14);
+ if(k==='collection')pixel(c,im,m.x-5,m.y-8,m.w+10,m.h+8);
+ else pixel(c,im,m.x-7,m.y-14,m.w+14,m.h+16);
+ c.strokeStyle=active?m.color:m.color+'66';c.lineWidth=active?3:1.5;c.beginPath();c.ellipse(m.ax,m.ay,32,12,0,0,Math.PI*2);c.stroke();if(active){c.fillStyle=m.color+'20';c.fill();}
+}
 function draw(c,E,state,images={},camera={x:0,y:0,scale:1,ox:0,oy:0},floor=null){
  c.save();c.translate(camera.ox-camera.x*camera.scale,camera.oy-camera.y*camera.scale);c.scale(camera.scale,camera.scale);c.imageSmoothingEnabled=true;
- if(floor)c.drawImage(floor,0,0);else background(c,E);const n=E.near(state);const active=n?.id;
+ const art=images.art||{};
+ if(available(art.floor))pixel(c,art.floor,0,0,E.W,E.H);else if(floor)c.drawImage(floor,0,0);else background(c,E);
+ const n=E.near(state),active=n?.id;
  if(state.target){const p=state.target;c.strokeStyle='#b7fd72';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,10,0,7);c.stroke();c.fillStyle='#b7fd7255';c.fill();}
- const things=[...E.machines.map(m=>({y:m.y+m.h,draw:()=>m.action==='collection'?collection(c,m,active===m.id):cabinet(c,m,state.time,active===m.id)})),
- {y:617,draw:()=>lounge(c)},{y:693,draw:()=>sofa(c)},{y:407,draw:()=>vending(c)},{y:413,draw:()=>displayShelf(c)},{y:170,draw:()=>plant(c,53,139)},{y:170,draw:()=>plant(c,1063,139)},...state.npcs.map(a=>({y:a.y,draw:()=>sprite(c,a,images,E,false)})),{y:state.player.y,draw:()=>sprite(c,state.player,images,E,true)}];
+ const things=[...E.machines.map(m=>({y:m.y+m.h,draw:()=>machineArt(c,m,art,state,active===m.id)})),
+ {y:617,draw:()=>prop(c,art,'lounge',78,525,186,92,()=>lounge(c))},
+ {y:693,draw:()=>prop(c,art,'sofa',80,643,186,52,()=>sofa(c))},
+ {y:407,draw:()=>prop(c,art,'vending',32,308,90,100,()=>vending(c))},
+ {y:413,draw:()=>prop(c,art,'shelf',998,327,90,88,()=>displayShelf(c))},
+ {y:170,draw:()=>prop(c,art,'plant',17,95,72,80,()=>plant(c,53,139))},
+ {y:170,draw:()=>prop(c,art,'plant',1027,95,72,80,()=>plant(c,1063,139))},
+ ...state.npcs.map(a=>({y:a.y,draw:()=>sprite(c,a,images,E,false)})),{y:state.player.y,draw:()=>sprite(c,state.player,images,E,true)}];
  things.sort((a,b)=>a.y-b.y).forEach(t=>t.draw());c.restore();
 }
-return {draw,drawBackground:background};
+return {draw,drawBackground:background,artFiles};
 });

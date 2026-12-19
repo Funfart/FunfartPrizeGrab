@@ -1,0 +1,57 @@
+/* Responsive self-contained arcade game overlay; room retains its own layout. */
+#claw-overlay{z-index:9200;padding:clamp(4px,1.25vmin,12px)}
+.claw-dialog{width:min(96vw,780px);height:min(94dvh,820px);min-height:0;background:#241a34;border:1px solid #bd91db;border-radius:18px;padding:12px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:9px;overflow:hidden;box-shadow:0 20px 80px #09050cd9;}
+.claw-header{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.claw-title{display:flex;align-items:center;gap:9px;min-width:0}
+.claw-title strong{font-size:clamp(1rem,3.7vw,1.55rem);font-weight:1000;color:#ffe0fb;white-space:nowrap;}
+.claw-title small{background:#3f3057;color:#cde5af;padding:4px 7px;border:1px solid #6c5b82;border-radius:5px;font-size:.65rem;white-space:nowrap}
+.claw-header .btn{min-height:36px;padding:7px 12px;font-size:.76rem}
+.claw-help{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;background:#191424;border:1px solid #705780;border-radius:9px;}
+#claw-status{color:#f3dfef;font-size:.8rem;line-height:1.3}
+.claw-attempts{color:#bbaaca;white-space:nowrap;font-size:.7rem}
+.claw-stage{display:flex;min-width:0;min-height:0;align-items:center;justify-content:center;overflow:hidden;background:#120e1c;border-radius:10px;border:1px solid #4c3a5d}
+#claw-canvas{display:block;min-width:0;min-height:0;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;aspect-ratio:4/3;image-rendering:pixelated;touch-action:none;outline:none}
+#claw-canvas:focus-visible{outline:2px solid #c6ff92;outline-offset:-2px}
+.claw-controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:7px}
+.claw-controls .btn{min-width:0;min-height:49px;font-size:.95rem;touch-action:none;user-select:none;-webkit-user-select:none}
+.claw-controls .btn:disabled{opacity:.5}
+#claw-drop{background:#c6ff92;color:#181e14;border-color:#86ca52;font-weight:1000}
+.claw-bottom{display:grid;gap:6px}
+.claw-bottom-note{color:#bbaaca;font-size:.68rem;text-align:center}
+@media(max-width:740px){
+ .claw-dialog{width:100%;height:min(94dvh,740px);border-radius:12px;padding:8px;gap:7px}
+ .claw-header .btn{min-height:33px;padding:5px 8px;font-size:.67rem}
+ .claw-title strong{font-size:1.12rem}.claw-title small{font-size:.55rem;padding:3px 4px}
+ .claw-help{padding:5px 7px}
+ #claw-status{font-size:.73rem}
+ .claw-controls .btn{min-height:45px;font-size:.86rem}
+}
+@media(max-height:475px) and (min-width:600px){
+ .claw-dialog{height:96dvh;padding:6px;gap:4px;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .claw-help{padding:3px 6px}.claw-title strong{font-size:1rem}
+ .claw-header .btn{min-height:30px;padding:4px 7px}
+ .claw-controls .btn{min-height:34px;font-size:.76rem}
+ .claw-bottom-note{display:none}
+}
+
+/* Win replaces the play controls with actual transaction review choices. */
+#claw-play-controls[hidden],#claw-reward-choices[hidden]{display:none!important}
+.claw-reward-choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+.claw-reward-button.btn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:56px;padding:8px 5px;gap:3px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.claw-reward-button strong{font-size:clamp(.78rem,2.6vw,1rem)}
+.claw-reward-button small{font-size:clamp(.61rem,1.8vw,.77rem);font-weight:650}
+#claw-reward-mint{background:#c6ff92;color:#181e14;border-color:#86ca52}
+#claw-reward-redeem{background:#35284d;color:#f5defc;border-color:#bd91db}
+.claw-reward-button:focus-visible{outline:2px solid #f9e4a5;outline-offset:2px}
+@media(max-height:475px) and (min-width:600px){
+ .claw-reward-button.btn{min-height:40px;padding:4px 5px;gap:2px}
+ .claw-reward-button strong{font-size:.8rem}
+ .claw-reward-button small{font-size:.65rem}
+}
+
+/* The same modal/menu is shared by future cabinet modules. Legacy IDs are
+   intentionally retained for Claw Grab and browser QA compatibility. */
+#arcade-up[hidden],#arcade-down[hidden]{display:none!important}
+.claw-controls[data-controls="2d"]{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr);gap:5px}
+.claw-controls[data-controls="2d"] .btn{padding:5px 2px;min-width:0;font-size:clamp(.65rem,2.2vw,.95rem)}
+.claw-title strong{white-space:normal;overflow-wrap:anywhere;line-height:1.05}

@@ -51,6 +51,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     @media(max-width:740px){.refresh-button{min-width:31px;min-height:30px;padding:4px 6px;font-size:1rem}.console-tools{gap:4px}}
   </style>
   <link rel="stylesheet" href="shop.css">
+  <link rel="stylesheet" href="claw.css">
 </head>
 <body>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
@@ -100,7 +101,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     <div id="machine-overlay" class="world-dialog" role="dialog" aria-modal="true" aria-labelledby="machine-overlay-title" hidden>
       <div class="machine-dialog">
         <header class="machine-dialog-head">
-          <div class="machine-dialog-title"><small>Arcade paused</small><h2 id="machine-overlay-title">Prize Grab</h2></div>
+          <div class="machine-dialog-title"><small id="machine-origin-label">Arcade paused</small><h2 id="machine-overlay-title">Prize Grab</h2></div>
           <div class="machine-dialog-controls"><div id="machine-wallet-mount"></div><button id="close-machine" class="btn secondary" aria-label="Return to arcade" type="button">×</button></div>
         </header>
               <div class="scene">
@@ -193,6 +194,24 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
       </div>
       <span id="machine-extra-status" role="status" class="hidden">Transaction in progress. Finish in your wallet.</span>
     </div>
+    <div id="claw-overlay" class="world-dialog" role="dialog" aria-modal="true" aria-labelledby="claw-title" hidden>
+      <div class="claw-dialog">
+        <header class="claw-header">
+          <div class="claw-title"><strong id="claw-title">Claw Grab</strong><small>FREE PLAY</small></div>
+          <div class="machine-dialog-controls"><button id="claw-restart" class="btn secondary" type="button">Restart</button><button id="claw-close" class="btn secondary" type="button">Exit ↗</button></div>
+        </header>
+        <div class="claw-help"><div id="claw-status" role="status" aria-live="polite">Move above a toy, then DROP.</div><div class="claw-attempts"><span id="arcade-metric-label">Drops: </span><strong id="claw-attempts">0</strong></div></div>
+        <div class="claw-stage"><canvas id="claw-canvas" width="800" height="600" tabindex="0" aria-label="Claw machine. Move left or right, press Space or E to drop and release a toy into the right-hand chute."></canvas></div>
+        <div class="claw-bottom">
+          <div class="claw-controls" id="claw-play-controls"><button id="claw-left" class="btn secondary" type="button" aria-label="Move claw left">◀ LEFT</button><button id="arcade-up" class="btn secondary" type="button" aria-label="Move up" hidden>▲</button><button id="claw-drop" class="btn primary" type="button">DROP</button><button id="arcade-down" class="btn secondary" type="button" aria-label="Move down" hidden>▼</button><button id="claw-right" class="btn secondary" type="button" aria-label="Move claw right">RIGHT ▶</button></div>
+          <div class="claw-reward-choices" id="claw-reward-choices" role="group" aria-label="Choose your NFT reward option" hidden>
+            <button id="claw-reward-mint" class="btn primary claw-reward-button" type="button" disabled><strong>✦ Random NFT</strong><small>Review mint price + gas</small></button>
+            <button id="claw-reward-redeem" class="btn secondary claw-reward-button" type="button" disabled><strong>▱ Redeem NFT</strong><small>1 $BESTY Buck + gas</small></button>
+          </div>
+          <div id="claw-bottom-note" class="claw-bottom-note">Free play · NFT options unlock after a win. Arrows / A D · Space / E · controller A / B.</div>
+        </div>
+      </div>
+    </div>
     <div id="notice-overlay" class="world-dialog" role="dialog" aria-modal="true" aria-labelledby="notice-title" hidden>
       <div class="notice-card"><h2 id="notice-title"></h2><p id="notice-body"></p><button id="notice-close" class="btn primary" type="button">Return to arcade</button></div>
     </div>
@@ -206,9 +225,14 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     </div>
   </main>
 
+<script src="arcade-registry.js"></script>
 <script src="shop-engine.js"></script>
 <script src="shop-render.js"></script>
 <script src="shop-ui.js"></script>
+<script src="claw-engine.js"></script>
+<script src="claw-render.js"></script>
+<script src="claw-ui.js"></script>
+<script src="arcade-game-host.js"></script>
 <script>
 (() => {
   "use strict";
@@ -1608,19 +1632,41 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
 
   // Game-to-Web3 presentation bridge. Transaction handlers below remain the
   // sole intentional entry points to existing write functions.
-  const machineOverlay = $("machine-overlay"), noticeOverlay = $("notice-overlay");
+  const machineOverlay = $("machine-overlay"), noticeOverlay = $("notice-overlay"), clawOverlay = $("claw-overlay");
   const shell = $("app-shell"), worldWallet = $("world-wallet-hub"), worldActivity = $("world-activity");
   const walletHome = worldWallet.parentElement, activityHome = worldActivity.parentElement;
   let stationMode = null, stationPending = false, walletPending = false, shop = null;
-  const modalVisible = () => !machineOverlay.hidden || !noticeOverlay.hidden ||
+  let stationFromGame = false, stationActionStarted = false;
+  const gameHost = window.FunfartArcadeHost.mount({
+    onClose: () => {shell.inert = false;shop?.reset();shop?.focus();},
+    onRewardChoice: openGameReward
+  });
+  const modalVisible = () => !machineOverlay.hidden || !noticeOverlay.hidden || !clawOverlay.hidden ||
     !collectionModal.classList.contains("hidden") || arcade.classList.contains("hidden");
   const lockClose = () => {
     $("close-machine").disabled = stationPending || walletPending || isBusy;
     machineOverlay.dataset.busy = String(stationPending || walletPending || isBusy);
   };
-  function openStation(target) {
-    if (stationMode || stationPending || walletPending || isBusy || modalVisible()) return;
+  // All registered games share this one UI-only handoff. The host verifies
+  // the currently active round and supplies a one-session review reference.
+  // A victory never grants an NFT, ticket, discount or transaction.
+  function openGameReward(request) {
+    if (!gameHost.matchesReview(request) || !["mint","redeem"].includes(request.mode)) return false;
+    if (stationMode || stationPending || walletPending || isBusy ||
+        !machineOverlay.hidden || !noticeOverlay.hidden ||
+        !collectionModal.classList.contains("hidden") || arcade.classList.contains("hidden")) return false;
+    return openStation({action:request.mode,title:request.title+" · "+(request.mode === "mint" ? "Random NFT" : "Redeem NFT")}, request);
+  }
+  function openStation(target, gameReview = null) {
+    if (stationMode || stationPending || walletPending || isBusy || modalVisible()) return false;
+    if (gameHost.isActive() && !gameHost.matchesReview(gameReview)) return false;
+    if (gameReview && !gameHost.matchesReview(gameReview)) return false;
     if (target.action === "collection") { openCollectionModal(); return; }
+    if (target.action === "game") {
+      shell.inert = true;
+      if (!gameHost.open(target.id)) { shell.inert = false;shop?.reset();shop?.focus(); }
+      return;
+    }
     if (target.action === "future" || target.action === "npc") {
       $("notice-title").textContent = target.title;
       $("notice-body").textContent = target.action === "future"
@@ -1631,6 +1677,11 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     }
     if (!["mint","redeem","burn"].includes(target.action)) return;
     stationMode = target.action;
+    stationFromGame = !!gameReview;
+    stationActionStarted = false;
+    $("machine-origin-label").textContent = gameReview ? "Game win · review reward" : "Arcade paused";
+    $("close-machine").setAttribute("aria-label", gameReview ? "Back to "+gameReview.title+" reward choices" : "Return to arcade");
+    $("close-machine").textContent = gameReview ? "‹" : "×";
     selectAction($("action-" + stationMode));
     // Reset only the stage presentation; no contract calls or reward simulation.
     hideRewardSlot();
@@ -1649,13 +1700,20 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     lockClose();
     $("close-machine").focus();
     // Reveal the genuine contract UI but do not request a signature yet.
+    return true;
   }
   function closeStation() {
     if (!stationMode || stationPending || walletPending || isBusy) return;
     machineOverlay.hidden = true;
     walletHome.appendChild(worldWallet);
     activityHome.appendChild(worldActivity);
+    const fromGame = stationFromGame, backToGame = fromGame && !stationActionStarted;
     stationMode = null; delete machineOverlay.dataset.action;
+    stationFromGame = stationActionStarted = false;
+    $("machine-origin-label").textContent = "Arcade paused";
+    $("close-machine").setAttribute("aria-label", "Return to arcade");
+    $("close-machine").textContent = "×";
+    if (fromGame && gameHost.finishReview(backToGame)) return;
     shell.inert = false;
     shop?.reset();shop?.focus();
   }
@@ -1667,6 +1725,9 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     if (stationMode !== mode || machineOverlay.hidden || stationPending || walletPending || isBusy) return;
     const btn = mode === "mint" ? mintButton : mode === "redeem" ? redeemButton : burnButton;
     if (btn.disabled) return;
+    stationActionStarted = true;
+    $("close-machine").setAttribute("aria-label", "Return to arcade");
+    $("close-machine").textContent = "×";
     stationPending = true; lockClose();
     try { await fn(); }
     catch (error) { setStatus(errorMessage(error), "error"); }
@@ -1682,7 +1743,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   $("notice-close").addEventListener("click", closeNotice);
   const focusables = el => [...el.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href],[tabindex="0"]')]
     .filter(e => e.getClientRects().length && e.tabIndex >= 0 && !e.closest('[hidden]'));
-  const currentDialog = () => !noticeOverlay.hidden ? noticeOverlay : !machineOverlay.hidden ? machineOverlay :
+  const currentDialog = () => !clawOverlay.hidden ? clawOverlay : !noticeOverlay.hidden ? noticeOverlay : !machineOverlay.hidden ? machineOverlay :
     !collectionModal.classList.contains("hidden") ? collectionModal : arcade.classList.contains("hidden") ? startScreen : null;
   function padUI(command) {
     if (stationPending || walletPending || isBusy || document.hidden) return;
@@ -1698,8 +1759,8 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     const list = focusables(dialog); if (!list.length) return;
     const active = document.activeElement;
     if (command === "select") {
-      // Controller A only activates a button AFTER a separate navigation action
-      // focused it. Opening a cabinet focuses the close button by default.
+      // A activates the focused button. Reward selection opens a review;
+      // the transaction review initially focuses Back/Close, not payment.
       if (list.includes(active) && active.matches("button,a[href]")) active.click();
       return;
     }
@@ -1715,8 +1776,8 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   }
   document.addEventListener("keydown", event => {
     const dialog = currentDialog();
-    if (dialog !== machineOverlay && dialog !== noticeOverlay) return;
-    if (event.key === "Escape") {event.preventDefault();dialog===machineOverlay?closeStation():closeNotice();return;}
+    if (dialog !== machineOverlay && dialog !== noticeOverlay && dialog !== clawOverlay) return;
+    if (event.key === "Escape" && dialog !== clawOverlay) {event.preventDefault();dialog===machineOverlay?closeStation():closeNotice();return;}
     if (event.key === "Tab") {
       const list = focusables(dialog);if(!list.length){event.preventDefault();return;}
       if(!list.includes(document.activeElement)){event.preventDefault();list[0].focus();}
@@ -1725,8 +1786,8 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     }
   });
   shop = window.FunfartShop.mount({
-    isPaused: () => modalVisible() || stationPending || walletPending || isBusy,
-    onInteract: openStation, onPadUI: padUI
+    isPaused: () => modalVisible() || gameHost.isActive() || stationPending || walletPending || isBusy,
+    onInteract: openStation, onPadUI: padUI, onPadGame: input => gameHost.pad(input)
   });
 
   startScreen.addEventListener("click", () => {
