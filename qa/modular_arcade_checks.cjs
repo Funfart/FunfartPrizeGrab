@@ -10,8 +10,8 @@ const driver=()=>({
 });
 const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
- assert.equal(Registry.get('claw').action,'game');assert.equal(Registry.get('future-b').action,'future');assert.equal(Registry.getFactory('future-b'),null);
- await assert.rejects(Registry.load('future-b'),/disabled/);await assert.rejects(Registry.load('unknown'),/disabled/);
+ assert.equal(Registry.get('claw').action,'game');assert.equal(Registry.get('future-b').action,'game');assert.equal(Registry.get('future-b').gameId,'move-to-mint');assert.equal(Registry.getFactory('future-b'),null);
+ const disabledRegistry=Registry.createRegistry([clone({enabled:false})]);await assert.rejects(disabledRegistry.load(base.id),/disabled/);await assert.rejects(Registry.load('unknown'),/disabled/);
  assert.throws(()=>Registry.createRegistry([clone(),clone()]),/duplicate/);
  assert.throws(()=>Registry.createRegistry([clone({id:'mint'})]),/Invalid/);
  assert.throws(()=>Registry.createRegistry([clone({script:'https://evil.invalid/abc.js'})]),/Invalid/);
@@ -24,7 +24,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert.throws(()=>reg.register(base.gameId,driver),/duplicate/);assert.throws(()=>reg.register('unknown',driver),/unknown/);
  let fail=true;const retry=Registry.createRegistry([clone()],async()=>{if(fail)throw Error('missing');retry.register(base.gameId,driver);});
  await assert.rejects(retry.load(base.id),/missing/);fail=false;await retry.load(base.id);
- console.log('PASS default placeholder disabled, constrained local module path, duplicate/reserved ID validation, lazy cache and retry');
+ console.log('PASS configured new game and disabled fixture, constrained local module path, duplicate/reserved ID validation, lazy cache and retry');
  // Simulated browser host with delayed module registration, bad factory,
  // error handling, two-dimensional input and single-round review handoff.
  let active=null,now=0,number=0,frames=new Map(),closes=0,calls=[],release,failLoad=true;

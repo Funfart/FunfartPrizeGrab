@@ -50,6 +50,28 @@ def win_claw(page):
  assert page.locator('#claw-reward-choices').is_visible()
  inframe(page,'#claw-reward-mint');inframe(page,'#claw-reward-redeem')
  return before
+def tap_game(page,x,y):
+ box=page.locator('#claw-canvas').bounding_box()
+ scale=min(box['width']/400,box['height']/400)
+ page.mouse.click(box['x']+(box['width']-400*scale)/2+x*scale,box['y']+(box['height']-400*scale)/2+y*scale)
+def win_move_to_mint(page):
+ move_to(page,'future-b')
+ page.wait_for_function("FunfartArcadeHost.snapshot().session?.phase==='playing'")
+ assert page.locator('#claw-title').inner_text()=='Move to Mint'
+ before=snap(page);assert before['paused']
+ assert not page.locator('#claw-reward-choices').is_visible()
+ inframe(page,'#claw-canvas')
+ for item in page.evaluate("FunfartArcadeHost.snapshot().game.items"):
+  if page.evaluate("(id)=>FunfartArcadeHost.snapshot().game.items.find(p=>p.id===id).collected",item['id']):continue
+  tap_game(page,item['x'],item['y'])
+  page.wait_for_function("(id)=>FunfartArcadeHost.snapshot().game.items.find(p=>p.id===id).collected",arg=item['id'])
+ assert page.evaluate("FunfartArcadeHost.snapshot().game.phase")=='ready'
+ assert not page.locator('#claw-reward-choices').is_visible()
+ tap_game(page,350,350)
+ page.wait_for_function("FunfartArcadeHost.snapshot().session.phase==='won'")
+ assert page.locator('#claw-reward-choices').is_visible()
+ assert before['time']==snap(page)['time'] and before['npcs']==snap(page)['npcs']
+ return before
 with sync_playwright() as p:
  options={'headless':True,'args':['--no-sandbox']}
  if os.environ.get('CHROMIUM_EXECUTABLE'): options['executable_path']=os.environ['CHROMIUM_EXECUTABLE']
@@ -110,16 +132,65 @@ with sync_playwright() as p:
  before=win_claw(page);page.locator('#claw-restart').click();assert page.evaluate("FunfartClaw.snapshot().phase")=='aim';assert not page.locator('#claw-reward-choices').is_visible()
  page.locator('#claw-close').click();page.wait_for_function("!FunfartShop.snapshot().paused")
  record('PASS winning round can reset or exit without additional transactions')
- move_to(page,'future-b');assert page.locator('#notice-overlay').is_visible();assert 'Coming soon' in page.locator('#notice-body').inner_text();page.locator('#notice-close').click();assert page.evaluate('window.__fixture.mints')==2;record('PASS future machine cannot mint')
+ before=win_move_to_mint(page);assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[2,2]
+ for width,height in [(320,568),(390,844),(844,390),(1440,900)]:
+  page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(200)
+  inframe(page,'#claw-reward-mint');inframe(page,'#claw-reward-redeem')
+  assert page.evaluate("({w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight})")=={'w':width,'h':height}
+ page.locator('#claw-reward-mint').click();assert 'Move to Mint' in page.locator('#machine-overlay-title').inner_text()
+ assert page.evaluate('window.__fixture.mints')==2
+ page.locator('#mint-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Mint confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled')
+ assert page.evaluate('window.__fixture.mints')==3;assert before['time']==snap(page)['time'];closed(page)
+ before=win_move_to_mint(page);tickets=page.evaluate('window.__fixture.balances["10"]')
+ page.locator('#claw-reward-redeem').click();assert page.evaluate('window.__fixture.redemptions')==2
+ page.wait_for_function('!document.querySelector("#redeem-btn").disabled');page.locator('#redeem-btn').click()
+ page.wait_for_function('document.querySelector("#status").textContent.includes("Redemption confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled')
+ assert page.evaluate('window.__fixture.redemptions')==3;assert page.evaluate('window.__fixture.balances["10"]')==tickets-1;assert before['time']==snap(page)['time'];closed(page)
+ record('PASS Move to Mint tap-to-walk, three collectibles, finish marker, responsive chooser and explicit mint/redemption')
  move_to(page,'collection');assert page.locator('#collection-modal').is_visible();assert page.locator('#prize-grid .prize-card:visible').count()==3;page.locator('[data-grid="prize-grid"] [data-page="next"]').click();assert page.locator('[data-grid="prize-grid"] .page-label').inner_text()=='4–6 of 8';page.locator('#close-collection-modal').click();record('PASS physical collection counter and pagination')
+ # Player journal: five wins (three Claw and two Move to Mint), three
+ # fixture mints/redemptions (one direct and two game-sourced for each).
+ page.locator('#open-player-stats').click();assert page.locator('#stats-overlay').is_visible()
+ page.wait_for_function("FunfartShop.snapshot().paused");before=snap(page)
+ assert page.locator('#stats-wins').inner_text()=='5'
+ assert page.locator('#stats-mints').inner_text()=='3'
+ assert page.locator('#stats-redemptions').inner_text()=='3'
+ assert 'Claw Grab' in page.locator('#stats-rows').inner_text() and 'Move to Mint' in page.locator('#stats-rows').inner_text()
+ page.locator('#stats-history').click();page.locator('#stats-filter').select_option('mint')
+ assert page.locator('#stats-page').inner_text()=='1–3 of 3'
+ assert page.locator('#stats-rows a').count()==3
+ for width,height in [(320,568),(390,844),(844,390),(1440,900)]:
+  page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(150)
+  for sel in ['#stats-close','#stats-rows','#stats-filter','#stats-prev','#stats-next']:inframe(page,sel)
+  assert page.evaluate("({w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight})")=={'w':width,'h':height}
+ assert before['time']==snap(page)['time'] and before['npcs']==snap(page)['npcs']
+ page.locator('#stats-scope').select_option('guest');assert page.locator('#stats-wins').inner_text()=='0'
+ page.locator('#stats-scope').select_option('current');assert page.locator('#stats-wins').inner_text()=='5'
+ page.keyboard.press('Escape');page.wait_for_function("!FunfartShop.snapshot().paused")
+ record('PASS player journal statistics, filters, responsive pagination, profile scope and pause/resume')
+ page.reload(wait_until='load');page.wait_for_function("typeof FunfartShop.snapshot==='function'")
+ page.locator('#connect-injected').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Wallet connected")')
+ page.locator('#open-player-stats').click();assert page.locator('#stats-wins').inner_text()=='5' and page.locator('#stats-mints').inner_text()=='3'
+ page.locator('#stats-close').click();record('PASS journal persists through browser reload and wallet reconnect')
  assert not errors,errors;page.close()
- # Enable the reserved sample only in this independent browser fixture.
- # Do not edit the user's manifest, deployment or default placeholder.
+ # Independent no-wallet browser test: play and win without a token gate.
+ page=browser.new_page(viewport={'width':1440,'height':900});page.route('**/*',intercept)
+ page.goto(url,wait_until='load');page.wait_for_function("typeof FunfartShop.snapshot==='function'")
+ assert page.locator('#mint-btn').is_disabled()
+ win_move_to_mint(page);page.locator('#claw-reward-mint').click();assert page.locator('#mint-btn').is_disabled()
+ page.keyboard.press('Escape');assert page.locator('#claw-reward-choices').is_visible()
+ page.locator('#claw-close').click();page.wait_for_function("!FunfartShop.snapshot().paused")
+ page.locator('#open-player-stats').click();assert page.locator('#stats-wins').inner_text()=='1'
+ assert page.locator('#stats-mints').inner_text()=='0' and page.locator('#stats-redemptions').inner_text()=='0'
+ page.locator('#stats-close').click()
+ page.close();record('PASS Move to Mint playable without wallet; guest victory recorded; transaction still requires wallet connection')
+ # Swap in the retained developer sample only in this independent fixture.
+ # Do not edit the user's manifest or deployment.
  page=browser.new_page(viewport={'width':1440,'height':900})
  def intercept_demo(route):
   if route.request.url==url+'arcade-registry.js':
    registry=(APP/'arcade-registry.js').read_text()
-   enabled=registry.replace("id:'future-b',gameId:'combo-demo',enabled:false","id:'future-b',gameId:'combo-demo',enabled:true",1)
+   enabled=registry.replace("id:'future-b',gameId:'move-to-mint',enabled:true","id:'future-b',gameId:'combo-demo',enabled:true",1).replace("title:'Move to Mint',label:'MOVE TO MINT',sub:'Collect three items and unlock reward choices'","title:'Combo Challenge',label:'COMBO',sub:'Play the combo challenge'",1).replace("artFile:'cabinet-move-to-mint.png'","artFile:null",1).replace("script:'games/move-to-mint.js'","script:'games/combo-demo.js'",1)
    assert registry!=enabled
    return route.fulfill(content_type='application/javascript',body=enabled)
   return intercept(route)

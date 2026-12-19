@@ -1,0 +1,56 @@
+MOVE TO MINT DEVELOPMENT — OFFLINE VERIFICATION
+--- JavaScript syntax ---
+PASS all arcade/shop/Claw/game JS syntax
+--- qa/shop_engine_checks.cjs ---
+PASS eight directional rows match supplied south-first counterclockwise grid
+PASS walking and normalized diagonal speed
+PASS all six stations reachable with proximity and cabinet hit-testing
+PASS pathfinding routes around blocked lounge furniture
+PASS manual movement cannot penetrate cabinet
+PASS all six NPCs patrol for 30 simulated seconds without fixture collision
+PASS player, NPC, target and animation clock freeze during modal pause
+PASS desktop/phone/landscape camera keeps avatar in viewport
+--- qa/ui_unit_checks.cjs ---
+PASS: action tab switching, ARIA state, hidden panels, wraparound and End key
+PASS: prize pagination, boundary state and viewport-dependent page size
+PASS: artwork fallback and optional title screen
+--- qa/claw_engine_checks.cjs ---
+PASS source-inspired three-toy layout and movement clamps
+PASS drop, lock motion during descent, detect grip, retract with one toy
+PASS carry to visible chute, release, win once and freeze final result
+PASS miss retracts without winning or soft-lock
+PASS failed delivery returns toy to play and allows retry
+PASS fresh game resets all local state
+--- qa/claw_ui_checks.cjs ---
+PASS mounted overlay: one animation loop, keyboard aim and drop
+PASS touch/pointer hold, cancellation, release, local victory, explicit choice and back
+PASS controller movement, A drop/release, win delegates to dialog menu, restart
+PASS exit, clean re-entry, blur input reset, Escape lifecycle
+--- qa/claw_reward_integration_checks.cjs ---
+PASS pre-win and miss cannot unlock either choice; victory itself sends no calls
+PASS controller/mouse choices enter the correct existing review; cancel returns to same victory; no charge
+PASS disconnected/disabled gating, exact on-chain mint value via fixture, pending duplicate and close guards, event reveal
+PASS actual redemption handler uses #10 × 1 for #11, confirmed refresh and return to arcade
+PASS insufficient ticket never reaches redeem even with stale enabled control
+PASS paused contract, wallet rejection and reverted receipt show no NFT reveal; close recovers
+PASS opt-in second game loaded from local module and both paid mint / ticket redemption paths reuse the original handlers
+PASS Move to Mint gate-free gameplay, letterbox/tap, three items and explicit marker, both shared existing transaction handlers and return to room
+PASS existing stand-alone mint, redeem and recycle stations remain accessible
+--- qa/modular_arcade_checks.cjs ---
+PASS configured new game and disabled fixture, constrained local module path, duplicate/reserved ID validation, lazy cache and retry
+PASS single active session, no choices while loading, late module cannot resurrect a closed cabinet
+PASS missing or malformed module fails closed; retry works; already-won initial state rejected
+PASS 2D keyboard/touch/controller driver, victory freeze, review rejection/back, one active review, stale reference and replay isolation
+--- qa/move_to_mint_checks.cjs ---
+PASS 60 seeded rounds: exactly three unique reachable tokens, no duplicate pickup, explicit finish, frozen victory
+PASS early finish marker cannot win, tap on solid prop resolves to safe position
+PASS keyboard/controller/manual override and directional, idle and NPC frame timing
+PASS approach final marker and action for standard gamepad/keyboard; replay resets all progress
+--- Integrity ---
+PASS all 70 previous files retained; 65 identical; exactly 5 intended source/QA changes
+PASS index.html (wallet, contract addresses, ABI, mint/redeem/recycle), shop and Claw modules, and existing artwork byte-identical
+PASS 29 original MoveToMint room and character PNG files byte-identical; no original wallet or token-gate scripts imported
+PASS browser acceptance script parses; previous Combo example and new cabinet art present
+--- Rendering ---
+Native Canvas PNG previews reviewed; no live browser binary available.
+Browser interaction suite updated, not executed. Live wallet/network not accessed.

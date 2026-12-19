@@ -1,0 +1,66 @@
+FUNFART ARCADE WORLD — PLAYER STATS DEVELOPMENT / OFFLINE VERIFICATION
+PASS production JS and inline script syntax
+--- qa/shop_engine_checks.cjs ---
+PASS eight directional rows match supplied south-first counterclockwise grid
+PASS walking and normalized diagonal speed
+PASS all six stations reachable with proximity and cabinet hit-testing
+PASS pathfinding routes around blocked lounge furniture
+PASS manual movement cannot penetrate cabinet
+PASS all six NPCs patrol for 30 simulated seconds without fixture collision
+PASS player, NPC, target and animation clock freeze during modal pause
+PASS desktop/phone/landscape camera keeps avatar in viewport
+--- qa/ui_unit_checks.cjs ---
+PASS: action tab switching, ARIA state, hidden panels, wraparound and End key
+PASS: prize pagination, boundary state and viewport-dependent page size
+PASS: artwork fallback and optional title screen
+--- qa/claw_engine_checks.cjs ---
+PASS source-inspired three-toy layout and movement clamps
+PASS drop, lock motion during descent, detect grip, retract with one toy
+PASS carry to visible chute, release, win once and freeze final result
+PASS miss retracts without winning or soft-lock
+PASS failed delivery returns toy to play and allows retry
+PASS fresh game resets all local state
+--- qa/claw_ui_checks.cjs ---
+PASS mounted overlay: one animation loop, keyboard aim and drop
+PASS touch/pointer hold, cancellation, release, local victory, explicit choice and back
+PASS controller movement, A drop/release, win delegates to dialog menu, restart
+PASS exit, clean re-entry, blur input reset, Escape lifecycle
+--- qa/claw_reward_integration_checks.cjs ---
+PASS pre-win and miss cannot unlock either choice; victory itself sends no calls
+PASS controller/mouse choices enter the correct existing review; cancel returns to same victory; no charge
+PASS disconnected/disabled gating, exact on-chain mint value via fixture, pending duplicate and close guards, captured sender survives wallet switch, event reveal
+PASS actual redemption handler uses #10 × 1 for #11, confirmed refresh and return to arcade
+PASS insufficient ticket never reaches redeem even with stale enabled control
+PASS paused contract, wallet rejection and reverted receipt show no NFT reveal; close recovers
+PASS opt-in second game loaded from local module and both paid mint / ticket redemption paths reuse the original handlers
+PASS Move to Mint gate-free gameplay, letterbox/tap, three items and explicit marker, both shared existing transaction handlers and return to room
+PASS stats: one victory per completed round, review/cancel/rejection/revert do not inflate rewards; all games and direct station receipts correctly attributed
+PASS stats: profile separation, guest inspection, persistence, paginated filters, overlay freeze and controller back
+PASS confirmed redemption tracked before post-transaction metadata failure
+PASS existing stand-alone mint, redeem and recycle stations remain accessible
+--- qa/modular_arcade_checks.cjs ---
+PASS configured new game and disabled fixture, constrained local module path, duplicate/reserved ID validation, lazy cache and retry
+PASS single active session, no choices while loading, late module cannot resurrect a closed cabinet
+PASS missing or malformed module fails closed; retry works; already-won initial state rejected
+PASS 2D keyboard/touch/controller driver, victory freeze, review rejection/back, one active review, stale reference and replay isolation
+--- qa/move_to_mint_checks.cjs ---
+PASS 60 seeded rounds: exactly three unique reachable tokens, no duplicate pickup, explicit finish, frozen victory
+PASS early finish marker cannot win, tap on solid prop resolves to safe position
+PASS keyboard/controller/manual override and directional, idle and NPC frame timing
+PASS approach final marker and action for standard gamepad/keyboard; replay resets all progress
+--- qa/arcade_stats_checks.cjs ---
+PASS fresh game rounds, exactly-once victory, no automatic reward, future game registry and zero totals
+PASS guest and individual wallet isolation, invalid profile/game rejected
+PASS successful receipt only; exact token ID and ticket amount, direct claims separate from game wins, duplicate tx hash across profiles/routes rejected
+PASS reload persistence, independent tab writes, chain/contract separation, exact large ticket totals
+PASS corrupt/unrecognized storage records ignored; snapshots are independent copies
+PASS storage denial and quota fallback remain non-blocking; session-only entries de-duplicated and warning enabled
+--- SOURCE INTEGRITY ---
+PASS all 110 previous files retained; 105 byte-identical; exactly 5 intended source/QA changes
+PASS deployment/ABI/price/ticket configuration, wallet connection and network rules, eligibility, burn and inventory refresh preserved
+PASS original write-call arguments and receipt-status guards preserved; mint captures submitting account and contract for attribution
+PASS arcade layout, game rules, registry, and all existing artwork preserved byte-for-byte
+PASS updated browser acceptance script parses and three new stats modules present
+--- BROWSER ACCEPTANCE ---
+Chromium and Playwright browser binaries unavailable; real-browser suite updated and parsed, not executed.
+No live signatures, transactions or deployment performed.
