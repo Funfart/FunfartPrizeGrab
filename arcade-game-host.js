@@ -175,7 +175,14 @@ function mount(opts={}){
         y=(e.clientY-b.top-(b.height-canvas.height*scale)/2)/scale;
   if(x<0||y<0||x>canvas.width||y>canvas.height)return;
   e.preventDefault();canvas.focus({preventScroll:true});clear();
-  try{round.driver.pointer(round.state,x,y);renderOrWin();}catch(error){reportFailure(error);}
+  try{if(typeof round.driver.pointerMove==='function')canvas.setPointerCapture?.(e.pointerId);round.driver.pointer(round.state,x,y);renderOrWin();}catch(error){reportFailure(error);}
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(!playing()||!(e.buttons&1)||typeof round.driver.pointerMove!=='function')return;
+  const b=canvas.getBoundingClientRect(),scale=Math.min(b.width/canvas.width,b.height/canvas.height);
+  if(!(scale>0))return;
+  const x=(e.clientX-b.left-(b.width-canvas.width*scale)/2)/scale,y=(e.clientY-b.top-(b.height-canvas.height*scale)/2)/scale;
+  try{round.driver.pointerMove(round.state,x,y);renderOrWin();}catch(error){reportFailure(error);}
  });
  pointerButton(left,'left');pointerButton(right,'right');pointerButton(up,'up');pointerButton(down,'down');
  primary.addEventListener('click',action);restart.addEventListener('click',reset);close.addEventListener('click',exit);

@@ -9,7 +9,7 @@ const manifest=[
  {
   id:'claw',gameId:'claw',enabled:true,
   title:'Claw Grab',label:'CLAW GRAB',sub:'Play the claw game',
-  color:'#c49af4',x:698,y:105,w:142,h:144,
+  color:'#c49af4',x:572,y:105,w:142,h:144,
   artFile:'cabinet-claw.png',placeholderArt:'cabinet-claw.png',
   script:'claw-ui.js'
  },
@@ -18,9 +18,12 @@ const manifest=[
   // The previous Combo Challenge module is retained as a developer example.
   id:'future-b',gameId:'move-to-mint',enabled:true,
   title:'Move to Mint',label:'MOVE TO MINT',sub:'Collect three items and unlock reward choices',
-  color:'#ffc174',x:896,y:105,w:142,h:144,
+  color:'#ffc174',x:735,y:105,w:142,h:144,
   artFile:'cabinet-move-to-mint.png',placeholderArt:'cabinet-future.png',
   script:'games/move-to-mint.js'
+ },
+ {id:'feed-glutt',gameId:'feed-glutt',enabled:true,title:'Feed Glutt',label:'FEED GLUTT',sub:'Catch food, dodge hooks, reach 400 points',
+  color:'#ff9bbd',x:898,y:105,w:142,h:144,artFile:'cabinet-feed-glutt.png',placeholderArt:'cabinet-future.png',script:'games/feed-glutt.js'
  }
 ];
 const slug=/^[a-z0-9][a-z0-9-]{0,50}$/;

@@ -219,13 +219,13 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     <div id="stats-overlay" class="world-dialog" role="dialog" aria-modal="true" aria-labelledby="stats-title" hidden>
       <div class="stats-dialog">
         <header class="stats-heading"><h2 id="stats-title">Player stats &amp; reward history</h2><button id="stats-close" class="btn secondary" type="button" aria-label="Return to arcade">×</button></header>
-        <div class="stats-account"><span id="stats-profile">Guest · this device</span><select id="stats-scope" aria-label="Player profile"><option value="current">Active profile</option><option value="guest">Guest on this device</option></select></div>
+        <div class="stats-account"><span id="stats-profile">Guest · this device</span><button id="profile-sign-in" class="btn secondary" type="button" hidden>Sync profile</button><select id="stats-scope" aria-label="Player profile"><option value="current">Active profile</option><option value="guest">Guest on this device</option></select></div>
         <div class="stats-totals" aria-label="Recorded totals">
           <div class="stats-total"><strong id="stats-wins">0</strong><span>Victories</span></div>
           <div class="stats-total"><strong id="stats-mints">0</strong><span>Prizes minted</span></div>
           <div class="stats-total"><strong id="stats-redemptions">0</strong><span>Redemptions</span></div>
         </div>
-        <div class="stats-nav" role="group" aria-label="Stats views"><button id="stats-games" class="btn secondary" type="button" aria-pressed="true">Games</button><button id="stats-history" class="btn secondary" type="button" aria-pressed="false">History</button><select id="stats-filter" aria-label="Filter history" hidden><option value="all">All activity</option><option value="victory">Victories</option><option value="mint">Mints</option><option value="redeem">Redemptions</option></select></div>
+        <div class="stats-nav" role="group" aria-label="Stats views"><button id="stats-games" class="btn secondary" type="button" aria-pressed="true">Games</button><button id="stats-history" class="btn secondary" type="button" aria-pressed="false">History</button><button id="stats-leaderboard" class="btn secondary" type="button" aria-pressed="false">Ranks</button><select id="leaderboard-game" aria-label="Leaderboard game" hidden><option value="all">All games</option></select><select id="stats-filter" aria-label="Filter history" hidden><option value="all">All activity</option><option value="victory">Victories</option><option value="mint">Mints</option><option value="redeem">Redemptions</option></select></div>
         <div id="stats-rows" aria-live="polite"></div>
         <div class="stats-pagination"><button id="stats-prev" class="btn secondary" type="button">← Previous</button><span id="stats-page" aria-live="polite">0 records</span><button id="stats-next" class="btn secondary" type="button">Next →</button></div>
         <div class="stats-foot"><span id="stats-tickets">0 $BESTY Bucks spent in recorded redemptions</span><span id="stats-storage">Local records since this update; not lifetime on-chain totals.</span></div>
@@ -251,6 +251,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
 <script src="arcade-game-host.js"></script>
 <script src="arcade-stats.js"></script>
 <script src="arcade-stats-ui.js"></script>
+<script src="arcade-profile.js"></script>
 <script>
 (() => {
   "use strict";
@@ -1664,17 +1665,19 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   const walletHome = worldWallet.parentElement, activityHome = worldActivity.parentElement;
   let stationMode = null, stationPending = false, walletPending = false, shop = null;
   let stationFromGame = false, stationActionStarted = false, stationRewardSource = null;
-  let statsJournal = null, statsUI = null, activeStatsRound = null;
+  let statsJournal = null, statsUI = null, activeStatsRound = null, profileClient = null;
   // Stats are observational only: storage or UI failures must never abort a transaction or game.
   function safeStats(fn) { try { return fn(); } catch (e) { console.warn("Arcade stats unavailable:", e); return null; } }
   safeStats(() => {
     statsJournal = window.FunfartArcadeStats.create({chainId:CHAIN_ID,contractAddress:CONTRACT_ADDRESS});
-    statsUI = window.FunfartArcadeStatsUI?.mount({journal:statsJournal,registry:window.FunfartArcadeRegistry,
+    profileClient = window.FunfartArcadeProfile?.create({journal:statsJournal,registry:window.FunfartArcadeRegistry,
+      getAccount:()=>lastLoadedWallet,getSigner:()=>signer,onUpdate:()=>statsUI?.refresh()});
+    statsUI = window.FunfartArcadeStatsUI?.mount({journal:statsJournal,registry:window.FunfartArcadeRegistry,profileClient,
       getAccount:()=>lastLoadedWallet,explorer:EXPLORER_TX});
   });
-  function refreshStatsProfile() { safeStats(()=>statsUI?.refresh()); }
+  function refreshStatsProfile() { safeStats(()=>{statsUI?.refresh();profileClient?.check();}); }
   function recordConfirmedReward(event) {
-    safeStats(()=>statsJournal?.confirmed({...event,source:stationRewardSource}));
+    safeStats(()=>{statsJournal?.confirmed({...event,source:stationRewardSource});profileClient?.changed();});
   }
   function openStats() {
     if (!statsUI || modalVisible() || gameHost.isActive() || stationPending || walletPending || isBusy) return;
@@ -1690,7 +1693,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     onClose: () => {shell.inert = false;shop?.reset();shop?.focus();},
     onRewardChoice: openGameReward,
     onRoundStart: event => { activeStatsRound = {event,ticket:safeStats(()=>statsJournal?.beginRound(lastLoadedWallet || "guest",event))}; },
-    onVictory: event => { if(activeStatsRound?.event===event) safeStats(()=>statsJournal?.victory(activeStatsRound.ticket)); }
+    onVictory: event => { if(activeStatsRound?.event===event) safeStats(()=>{statsJournal?.victory(activeStatsRound.ticket);profileClient?.changed();}); }
   });
   const modalVisible = () => !machineOverlay.hidden || !noticeOverlay.hidden || !clawOverlay.hidden || !statsOverlay.hidden ||
     !collectionModal.classList.contains("hidden") || arcade.classList.contains("hidden");

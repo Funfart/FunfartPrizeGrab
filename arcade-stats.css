@@ -33,3 +33,7 @@
 .collection-header-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .collection-header-actions #open-stats-from-collection{padding:6px 9px;min-height:34px;color:#caff9b;font-size:.76rem}
 @media(max-width:400px){.collection-header-actions #open-stats-from-collection{padding:5px;font-size:.68rem}.collection-dialog-header{padding:9px}.collection-dialog-header h2{font-size:.96rem}}
+#profile-sign-in{padding:5px 8px;min-height:30px;font-size:.7rem;color:#caff9b;white-space:nowrap}
+#leaderboard-game{margin-left:auto;max-width:45%}
+@media(max-width:400px){.stats-account{flex-wrap:wrap}.stats-account #stats-profile{flex:1 1 100%}.stats-nav .btn{padding:5px 7px}.stats-dialog{gap:5px}}
+@media(max-height:465px){#profile-sign-in{min-height:26px;padding:4px 6px}}

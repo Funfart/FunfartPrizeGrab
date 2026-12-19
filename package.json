@@ -1,0 +1,1 @@
+{"name":"funfart-arcade-world","version":"1.0.0","private":true,"engines":{"node":">=24"},"scripts":{"start":"node server/serve.cjs","test:profile":"node qa/profile_service_checks.cjs"},"dependencies":{"ethers":"5.7.2"}}

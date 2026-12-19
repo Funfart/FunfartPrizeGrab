@@ -4,9 +4,9 @@
 const W=1120,H=760,R=15,STEP=20;
 const bounds={left:36,right:1084,top:112,bottom:719};
 const machines=[
- {id:'mint',label:'PRIZE GRAB',title:'Prize Grab',sub:'Random NFT mint',color:'#a8fa58',x:104,y:105,w:142,h:144,action:'mint'},
- {id:'redeem',label:'REDEEM',title:'Prize Redemption',sub:'Trade 10 points',color:'#6edee9',x:302,y:105,w:142,h:144,action:'redeem'},
- {id:'burn',label:'RECYCLE',title:'Prize Recycler',sub:'Burn prizes for tickets',color:'#ffa0c8',x:500,y:105,w:142,h:144,action:'burn'},
+ {id:'mint',label:'PRIZE GRAB',title:'Prize Grab',sub:'Random NFT mint',color:'#a8fa58',x:83,y:105,w:142,h:144,action:'mint'},
+ {id:'redeem',label:'REDEEM',title:'Prize Redemption',sub:'Trade 10 points',color:'#6edee9',x:246,y:105,w:142,h:144,action:'redeem'},
+ {id:'burn',label:'RECYCLE',title:'Prize Recycler',sub:'Burn prizes for tickets',color:'#ffa0c8',x:409,y:105,w:142,h:144,action:'burn'},
  ...Registry.cabinets(),
  {id:'collection',label:'COLLECTION',title:'Collection Counter',sub:'Browse prizes & your NFTs',color:'#6edee9',x:788,y:558,w:250,h:100,action:'collection',side:'above'}
 ].map(m=>({...m,ax:m.x+m.w/2,ay:m.side==='above'?m.y-34:m.y+m.h+34,range:73}));

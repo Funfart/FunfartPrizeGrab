@@ -49,7 +49,7 @@ function mount(opts){
  root.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
  root.addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
  canvas.addEventListener('pointerdown',e=>{
-  if(paused()||e.button!==0)return;e.preventDefault();canvas.focus({preventScroll:true});
+  if(paused()||e.button!==0)return;syncPause();e.preventDefault();canvas.focus({preventScroll:true});
   const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left-camera.ox)/camera.scale+camera.x,y=(e.clientY-b.top-camera.oy)/camera.scale+camera.y,n=E.hit(s,x,y);
   if(n)E.setTarget(s,{x:n.ax,y:n.ay});else E.setTarget(s,{x,y});
  });

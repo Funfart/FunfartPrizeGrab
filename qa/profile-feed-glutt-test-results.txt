@@ -1,0 +1,106 @@
+FUNFART ARCADE — PROFILE & FEED GLUTT / DEVELOPMENT VERIFICATION
+PASS all new and preserved production JS syntax
+--- qa/shop_engine_checks.cjs ---
+PASS eight directional rows match supplied south-first counterclockwise grid
+PASS walking and normalized diagonal speed
+PASS all seven stations reachable with proximity and cabinet hit-testing
+PASS pathfinding routes around blocked lounge furniture
+PASS manual movement cannot penetrate cabinet
+PASS all six NPCs patrol for 30 simulated seconds without fixture collision
+PASS player, NPC, target and animation clock freeze during modal pause
+PASS desktop/phone/landscape camera keeps avatar in viewport
+--- qa/ui_unit_checks.cjs ---
+PASS: action tab switching, ARIA state, hidden panels, wraparound and End key
+PASS: prize pagination, boundary state and viewport-dependent page size
+PASS: artwork fallback and optional title screen
+--- qa/claw_engine_checks.cjs ---
+PASS source-inspired three-toy layout and movement clamps
+PASS drop, lock motion during descent, detect grip, retract with one toy
+PASS carry to visible chute, release, win once and freeze final result
+PASS miss retracts without winning or soft-lock
+PASS failed delivery returns toy to play and allows retry
+PASS fresh game resets all local state
+--- qa/claw_ui_checks.cjs ---
+PASS mounted overlay: one animation loop, keyboard aim and drop
+PASS touch/pointer hold, cancellation, release, local victory, explicit choice and back
+PASS controller movement, A drop/release, win delegates to dialog menu, restart
+PASS exit, clean re-entry, blur input reset, Escape lifecycle
+--- qa/claw_reward_integration_checks.cjs ---
+PASS pre-win and miss cannot unlock either choice; victory itself sends no calls
+PASS controller/mouse choices enter the correct existing review; cancel returns to same victory; no charge
+PASS disconnected/disabled gating, exact on-chain mint value via fixture, pending duplicate and close guards, captured sender survives wallet switch, event reveal
+PASS actual redemption handler uses #10 × 1 for #11, confirmed refresh and return to arcade
+PASS insufficient ticket never reaches redeem even with stale enabled control
+PASS paused contract, wallet rejection and reverted receipt show no NFT reveal; close recovers
+PASS opt-in second game loaded from local module and both paid mint / ticket redemption paths reuse the original handlers
+PASS Move to Mint gate-free gameplay, letterbox/tap, three items and explicit marker, both shared existing transaction handlers and return to room
+PASS stats: one victory per completed round, review/cancel/rejection/revert do not inflate rewards; all games and direct station receipts correctly attributed
+PASS stats: profile separation, guest inspection, persistence, paginated filters, overlay freeze and controller back
+PASS confirmed redemption tracked before post-transaction metadata failure
+PASS Feed Glutt actual host controls, losses/wins, existing mint/redeem handlers and per-game journal integration
+PASS existing stand-alone mint, redeem and recycle stations remain accessible
+--- qa/modular_arcade_checks.cjs ---
+PASS configured new game and disabled fixture, constrained local module path, duplicate/reserved ID validation, lazy cache and retry
+PASS single active session, no choices while loading, late module cannot resurrect a closed cabinet
+PASS missing or malformed module fails closed; retry works; already-won initial state rejected
+PASS 2D keyboard/touch/controller driver, victory freeze, review rejection/back, one active review, stale reference and replay isolation
+--- qa/move_to_mint_checks.cjs ---
+PASS 60 seeded rounds: exactly three unique reachable tokens, no duplicate pickup, explicit finish, frozen victory
+PASS early finish marker cannot win, tap on solid prop resolves to safe position
+PASS keyboard/controller/manual override and directional, idle and NPC frame timing
+PASS approach final marker and action for standard gamepad/keyboard; replay resets all progress
+--- qa/arcade_stats_checks.cjs ---
+PASS fresh game rounds, exactly-once victory, no automatic reward, future game registry and zero totals
+PASS guest and individual wallet isolation, invalid profile/game rejected
+PASS successful receipt only; exact token ID and ticket amount, direct claims separate from game wins, duplicate tx hash across profiles/routes rejected
+PASS reload persistence, independent tab writes, chain/contract separation, exact large ticket totals
+PASS corrupt/unrecognized storage records ignored; snapshots are independent copies
+PASS storage denial and quota fallback remain non-blocking; session-only entries de-duplicated and warning enabled
+--- qa/feed_glutt_checks.cjs ---
+PASS start scene, original spawn cadence, keyboard/tap bounds
+PASS food points and hunger, harmful object, repeated collection prevention, triple stack match
+PASS wild triple clears, hook collision, repeated struggle, escape cooldown and difficulty
+PASS hunger and hook losses cannot unlock victory
+PASS 20 deterministic complete rounds: 9 wins and 11 losses; 400-point victory freezes
+--- qa/profile_service_checks.cjs ---
+PASS real EIP-191 signatures, wrong wallet/expired/replayed challenge denial, same-origin and session isolation
+PASS canonical Ethers ABI receipt interpretation, forged token/type ignored, failed/wrong-wallet/eventless claims excluded; round and tx deduplication
+PASS independent device sessions, shared per-wallet stats, actual ranked all-game/per-game casual leaderboard
+PASS SQLite restart persistence, idempotent import after restart, revocable independent sessions
+PASS actual frontend wallet-sign-in and sync client across two devices, new victory sync, leaderboard, logout and wallet switch
+--- qa/profile_launcher_checks.cjs ---
+PASS production launcher serves frontend and game artwork; prevents static access to server files, runtime, dependencies and QA
+--- Source integrity ---
+PASS all 117 prior files retained; 107 byte-identical; exactly 10 intentional source/QA changes
+PASS exact existing contract configuration, ABI, mint/redeem/recycle handlers and receipt conditions preserved
+PASS all previous game modules and artwork byte-identical
+PASS 31 supplied Feed Glutt artwork files retained byte-identically
+--- Actual Chromium: new profile/Feed browser scenario ---
+PASS actual Feed Glutt cabinet, start, falling objects, keyboard and tap input
+PASS actual browser victory automatically synced and reflected in casual ranks
+PASS second browser context reads same wallet profile; responsive rank filter and pagination fit 4 viewports
+--- Actual Chromium: prior full arcade scenario (all production checkpoints) ---
+PASS 1440×900: room layout, keyboard movement, modal freeze and resume
+PASS 1366×768: room layout, keyboard movement, modal freeze and resume
+PASS 1280×720: room layout, keyboard movement, modal freeze and resume
+PASS 390×844: room layout, keyboard movement, modal freeze and resume
+PASS 320×568: room layout, keyboard movement, modal freeze and resume
+PASS 844×390: room layout, keyboard movement, modal freeze and resume
+PASS standard gamepad stick movement
+PASS proximity only, explicit mint, pending-close guard, event reward and resume
+PASS redemption overlay and transaction fixture
+PASS recycle overlay and transaction fixture
+PASS victory reward choices fit phone portrait, landscape and desktop
+PASS Claw Grab win, options, reversible review, controller select, paid mint, freeze and resume
+PASS Claw Grab win, explicit redemption and updated ticket balance
+PASS winning round can reset or exit without additional transactions
+PASS Move to Mint tap-to-walk, three collectibles, finish marker, responsive chooser and explicit mint/redemption
+PASS physical collection counter and pagination
+PASS player journal statistics, filters, responsive pagination, profile scope and pause/resume
+PASS journal persists through browser reload and wallet reconnect
+PASS Move to Mint playable without wallet; guest victory recorded; transaction still requires wallet connection
+Note: the final opt-in Combo sample initially timed out selecting a prompt after returning to the same cabinet. The test helper now selects the prompt directly when already nearby, rather than clicking twice.
+--- Actual Chromium: focused opt-in Combo retry (corrected prompt helper) ---
+PASS opt-in Combo game module loads via registry; shares both unchanged transaction reviews
+All 59 grouped offline checks and 23 actual Chromium checkpoints passed (production scenario + isolated Combo retry + new profile scenario).
+No user-wallet signature, live blockchain access, contract modification or deployment performed.

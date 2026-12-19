@@ -9,7 +9,7 @@ class Target{
  addEventListener(type,fn){(this.events[type]??=[]).push(fn)}
  fire(type,props={}){return Promise.all((this.events[type]||[]).map(fn=>fn({preventDefault(){},target:this,...props})))}
  click(){if(!this.disabled)return this.fire('click');}
- focus(){active=this;} getContext(){return {fillRect(){},fillText(){},save(){},restore(){},beginPath(){},arc(){},ellipse(){},stroke(){},fill(){},drawImage(){}}} getBoundingClientRect(){return {left:20,top:10,width:600,height:400};} setPointerCapture(){}
+ focus(){active=this;} getContext(){return {fillRect(){},fillText(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},arc(){},ellipse(){},stroke(){},fill(){},drawImage(){}}} getBoundingClientRect(){return {left:20,top:10,width:600,height:400};} setPointerCapture(){}
  setAttribute(k,v){this.attributes[k]=v;} appendChild(el){el.parentElement=this;this.children.push(el);} replaceChildren(){this.children=[];} remove(){}
  matches(q){return q.includes('button')&&this.button;}
  getClientRects(){return this.hidden?[]:[{}];}
@@ -180,7 +180,7 @@ function resumed(){assert.equal($('machine-overlay').hidden,true);assert.equal($
  console.log('PASS Move to Mint gate-free gameplay, letterbox/tap, three items and explicit marker, both shared existing transaction handlers and return to room');
 
  assert.equal(stats().victories,7);assert.equal(stats().mints,3);assert.equal(stats().redemptions,3);assert.equal(stats().ticketsUsed,'3');
- assert.deepEqual(JSON.parse(JSON.stringify(stats().games.map(g=>[g.gameId,g.victories,g.mints,g.redemptions]))),[['claw',4,1,1],['move-to-mint',1,1,1],['combo-demo',2,1,1]]);
+ assert.deepEqual(JSON.parse(JSON.stringify(stats().games.map(g=>[g.gameId,g.victories,g.mints,g.redemptions]))),[['claw',4,1,1],['move-to-mint',1,1,1],['feed-glutt',0,0,0],['combo-demo',2,1,1]]);
  assert.equal(stats('guest').history.length,1);assert.equal(stats(other).history.length,0);
  // Direct mint/redeem count toward totals, never a game victory.
  interact({action:'mint',title:'Prize Grab'});await click('mint-btn');await click('close-machine');resumed();
@@ -208,5 +208,32 @@ function resumed(){assert.equal($('machine-overlay').hidden,true);assert.equal($
  await click('redeem-btn');assert.equal(stats().redemptions,5);assert.equal(f.redemptions,5);
  context.readMetadata=readMetadata;await click('close-machine');resumed();
  console.log('PASS confirmed redemption tracked before post-transaction metadata failure');
+ // Exercise Feed Glutt via the actual host and pointer/action callbacks.
+ async function feedWin(){
+  for(let seed=3;seed<=25;seed++){
+   let n=seed;context.Math=Object.create(Math);context.Math.random=()=>((n=Math.imul(n,1664525)+1013904223|0)>>>0)/2**32;
+   interact({action:'game',id:'feed-glutt',title:'Feed Glutt'});await new Promise(r=>setImmediate(r));
+   assert.equal(root.FunfartArcadeHost.snapshot().session.gameId,'feed-glutt');assert.ok(pauseCheck());
+   const tap=x=>$('claw-canvas').fire('pointerdown',{button:0,clientX:120+x/2,clientY:10+340});
+   await click('claw-drop');
+   for(let i=0;i<3000;i++){
+    const state=root.FunfartArcadeHost.snapshot().game;if(state.phase!=='play')break;
+    if(state.hook?.caught)padGame({select:true,back:false});
+    else {const target=state.objects.filter(o=>!o.hook&&o.value>0&&o.y>320&&o.y<720).sort((a,b)=>b.y-a.y)[0];
+     if(target&&!state.objects.some(o=>(o.hook||o.value<0)&&o.y>580&&o.y<740&&Math.abs(o.x-target.x)<90))await tap(target.x);}
+    time(20);
+   }
+   const state=root.FunfartArcadeHost.snapshot().game;
+   if(state.phase==='win'){assert.equal($('claw-reward-choices').hidden,false);return;}
+   assert.equal($('claw-reward-choices').hidden,true);await click('claw-close');resumed();
+  }
+  throw Error('Seeded Feed Glutt simulation could not win');
+ }
+ let feedM=f.mints,feedR=f.redemptions;
+ await feedWin();assert.equal(f.mints,feedM);await click('claw-reward-mint');review('mint');assert.match($('machine-overlay-title').textContent,/Feed Glutt/);await click('mint-btn');await click('close-machine');resumed();
+ await feedWin();assert.equal(f.redemptions,feedR);f.balances['10']=2;await click('claw-reward-redeem');review('redeem');await vm.runInContext('updateRedeemEligibility()',context);await click('redeem-btn');await click('close-machine');resumed();
+ assert.equal(f.mints,feedM+1);assert.equal(f.redemptions,feedR+1);
+ const feedStats=stats().games.find(g=>g.gameId==='feed-glutt');assert.equal(feedStats.victories,2);assert.equal(feedStats.mints,1);assert.equal(feedStats.redemptions,1);
+ console.log('PASS Feed Glutt actual host controls, losses/wins, existing mint/redeem handlers and per-game journal integration');
  console.log('PASS existing stand-alone mint, redeem and recycle stations remain accessible');
 })().catch(e=>{console.error(e);process.exitCode=1;});

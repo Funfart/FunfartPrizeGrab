@@ -10,7 +10,7 @@ for(const m of E.machines){
  for(let i=0;i<600&&q.player.path.length;i++){E.step(q,1/60);assert(!E.blocked(q.player.x,q.player.y),m.id)}
  assert.equal(E.near(q)?.id,m.id);assert(E.distance(q.player,{x:m.ax,y:m.ay})<5);assert.equal(E.hit(q,m.x+m.w/2,m.y+50).id,m.id);
 }
-log('all six stations reachable with proximity and cabinet hit-testing');
+log('all seven stations reachable with proximity and cabinet hit-testing');
 s=E.createState();s.player.x=70;s.player.y=466;const end={x:300,y:680};assert(!E.lineClear(s.player,end));const path=E.pathfind(s.player,end);assert(path.length>1);let a=s.player;for(const b of path){assert(E.lineClear(a,b));a=b}assert(E.setTarget(s,end));for(let i=0;i<900&&s.player.path.length;i++){E.step(s,1/60);assert(!E.blocked(s.player.x,s.player.y))}assert(E.distance(s.player,end)<5);log('pathfinding routes around blocked lounge furniture');
 s=E.createState();s.player.x=175;s.player.y=286;for(let i=0;i<180;i++)E.step(s,1/60,{x:0,y:-1});assert(s.player.y>=264-0.01);assert(!E.blocked(s.player.x,s.player.y));log('manual movement cannot penetrate cabinet');
 s=E.createState();let npcs=s.npcs.map(n=>({x:n.x,y:n.y}));for(let i=0;i<1800;i++){E.step(s,1/60);for(const n of s.npcs)assert(!E.blocked(n.x,n.y),n.sprite.id)}assert(s.npcs.every((n,i)=>E.distance(n,npcs[i])>10));log('all six NPCs patrol for 30 simulated seconds without fixture collision');
