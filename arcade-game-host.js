@@ -11,7 +11,7 @@ function mount(opts={}){
  title=$('claw-title'),left=$('claw-left'),right=$('claw-right'),up=$('arcade-up'),down=$('arcade-down'),primary=$('claw-drop'),
  restart=$('claw-restart'),close=$('claw-close'),status=$('claw-status'),metric=$('claw-attempts'),metricLabel=$('arcade-metric-label'),
  playControls=$('claw-play-controls'),choices=$('claw-reward-choices'),mint=$('claw-reward-mint'),redeem=$('claw-reward-redeem'),note=$('claw-bottom-note');
- let round=null,serial=0,raf=0,prev=0,pad={x:0,y:0},loadVersion=0;
+ let round=null,serial=0,roundSerial=0,raf=0,prev=0,pad={x:0,y:0},loadVersion=0;
  const keyDirs={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};
  const dirs={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]},keys=new Set(),pointers=new Map();
  const setText=(el,value)=>{value=String(value??'');if(el.textContent!==value)el.textContent=value;};
@@ -59,8 +59,11 @@ function mount(opts={}){
   setText(note,round.driver.help||'Free play · NFT options unlock after a win. Directions / action · controller A / B.');
   drawFrame();
  }
+ // Optional observers cannot block gameplay or reward selection.
+ function notify(name,event){try{opts[name]?.(event);}catch(e){console.warn('Arcade stats observer failed:',e);}}
  function showWin(){
   cancelFrame();clear();round.phase='won';round.review=null;
+  if(!round.victoryReported){round.victoryReported=true;notify('onVictory',round.lifecycle);}
   overlay.hidden=false;setChoices(true);restart.disabled=false;setText(restart,'Play again');
   left.disabled=right.disabled=up.disabled=down.disabled=primary.disabled=true;
   const hud=round.driver.hud(round.state)||{};setText(metric,hud.metricValue??0);
@@ -93,6 +96,9 @@ function mount(opts={}){
    configure(round.driver);overlay.hidden=false;
    // A newly created state is not allowed to start as a victory.
    if(round.driver.isWon(round.state)===true)throw Error('Game cannot start already won');
+   round.lifecycle=Object.freeze({roundId:++roundSerial,sessionId:round.id,cabinetId:round.cabinet.id,gameId:round.cabinet.gameId,title:round.cabinet.title});
+   round.victoryReported=false;
+   notify('onRoundStart',round.lifecycle);
    renderPlaying();canvas.focus();prev=performance.now();raf=requestAnimationFrame(frame);
   }catch(error){reportFailure(error);}
  }
@@ -159,6 +165,18 @@ function mount(opts={}){
   for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,e=>pointers.delete(e.pointerId));
   button.addEventListener('click',e=>{if(e.detail===0&&playing()&&!button.disabled&&!button.hidden)stepOnce(dir);});
  }
+ // Optional click/tap-to-move hook for exploration games. Other drivers
+ // continue to use the same buttons/keyboard/controller without changes.
+ canvas.addEventListener('pointerdown',e=>{
+  if(!playing()||e.button!==0||typeof round.driver.pointer!=='function')return;
+  const b=canvas.getBoundingClientRect(),scale=Math.min(b.width/canvas.width,b.height/canvas.height);
+  if(!Number.isFinite(scale)||scale<=0)return;
+  const x=(e.clientX-b.left-(b.width-canvas.width*scale)/2)/scale,
+        y=(e.clientY-b.top-(b.height-canvas.height*scale)/2)/scale;
+  if(x<0||y<0||x>canvas.width||y>canvas.height)return;
+  e.preventDefault();canvas.focus({preventScroll:true});clear();
+  try{round.driver.pointer(round.state,x,y);renderOrWin();}catch(error){reportFailure(error);}
+ });
  pointerButton(left,'left');pointerButton(right,'right');pointerButton(up,'up');pointerButton(down,'down');
  primary.addEventListener('click',action);restart.addEventListener('click',reset);close.addEventListener('click',exit);
  mint.addEventListener('click',()=>choose('mint'));redeem.addEventListener('click',()=>choose('redeem'));

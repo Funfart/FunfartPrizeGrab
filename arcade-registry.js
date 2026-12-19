@@ -14,12 +14,13 @@ const manifest=[
   script:'claw-ui.js'
  },
  {
-  // Enable this optional sample to test adding games without editing index.html.
-  id:'future-b',gameId:'combo-demo',enabled:false,
-  title:'Combo Challenge',label:'COMBO',sub:'Play the combo challenge',
+  // Reuse the reserved gold cabinet, preserving its room geometry.
+  // The previous Combo Challenge module is retained as a developer example.
+  id:'future-b',gameId:'move-to-mint',enabled:true,
+  title:'Move to Mint',label:'MOVE TO MINT',sub:'Collect three items and unlock reward choices',
   color:'#ffc174',x:896,y:105,w:142,h:144,
-  artFile:null,placeholderArt:'cabinet-future.png',
-  script:'games/combo-demo.js'
+  artFile:'cabinet-move-to-mint.png',placeholderArt:'cabinet-future.png',
+  script:'games/move-to-mint.js'
  }
 ];
 const slug=/^[a-z0-9][a-z0-9-]{0,50}$/;
