@@ -1,0 +1,34 @@
+/* Avatar wardrobe shares the arcade's compact modal and pixel-art palette. */
+#open-avatar{color:#e9c7ff;border-color:#9877bd}
+#avatar-overlay{padding:8px}
+.avatar-dialog{width:min(100%,650px);max-height:calc(100dvh - 16px);padding:18px;display:grid;gap:10px;background:#211a32;border:1px solid #a585c7;border-radius:17px;box-shadow:0 20px 65px #0009;overflow:auto;overscroll-behavior:contain}
+.avatar-heading,.avatar-account,.avatar-nav,.avatar-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.avatar-heading h2{font-size:clamp(1rem,4vw,1.5rem);color:#f6e1ff}
+#avatar-close{min-width:36px;min-height:34px;padding:5px 10px}
+.avatar-account{font-size:.73rem;color:#d4c7e6;flex-wrap:wrap}
+#avatar-progress{color:#cbff9a;font-weight:700}
+#avatar-count{color:#f8ca83}
+.avatar-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.avatar-nav .btn{min-width:0;padding:7px;font-size:.82rem}
+.avatar-nav .btn[aria-pressed=true]{background:#d7b2ff;color:#211330;border-color:#d7b2ff}
+.avatar-showcase{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:stretch;min-height:0}
+.avatar-preview-box{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:5px;background:radial-gradient(ellipse at 50% 65%,#49355d,#181326 75%);border:1px solid #715d91;border-radius:12px;padding:8px;min-width:0}
+#avatar-preview{width:100%;height:clamp(100px,26dvh,186px);object-fit:contain;image-rendering:pixelated;display:block}
+#avatar-rotate{justify-self:center;min-height:30px;padding:4px 9px;font-size:.73rem}
+.avatar-detail{display:grid;align-content:center;justify-items:start;gap:8px;padding:13px;border:1px solid #ffffff1a;background:#171323;border-radius:12px;min-width:0}
+#avatar-item-name{color:#f7e0ff;font-size:clamp(1rem,3vw,1.4rem);line-height:1.15;overflow-wrap:anywhere}
+#avatar-item-description{color:#c8b6dc;font-size:.8rem;line-height:1.35}
+#avatar-item-state{padding:3px 7px;border-radius:6px;font-size:.72rem;font-weight:700;background:#32283f;color:#b8a7ca}
+#avatar-item-state[data-status=unlocked],#avatar-item-state[data-status=equipped]{color:#c5ff97;background:#334531}
+#avatar-requirement{color:#ffd28e;font-size:.75rem;overflow-wrap:anywhere}
+.avatar-actions{display:grid;grid-template-columns:auto 1fr auto minmax(76px,1.5fr);gap:7px}
+.avatar-actions .btn{min-height:38px;padding:6px 10px;font-size:.84rem}
+#avatar-page{font-size:.76rem;text-align:center;color:#d8c7e9}
+.avatar-foot{display:grid;gap:4px;min-width:0;color:#c5b6d8;font-size:.72rem;line-height:1.25}
+#avatar-equipped{color:#e7c9fa;overflow-wrap:anywhere}
+#avatar-feedback{color:#c8e9ae;overflow-wrap:anywhere}
+@media(max-width:740px){.avatar-dialog{padding:10px;gap:8px}.avatar-showcase{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:7px}.avatar-detail{padding:8px;gap:6px}.avatar-preview-box{padding:5px}.avatar-nav .btn{padding:6px 4px;font-size:.75rem}.avatar-actions .btn{padding:6px 7px;font-size:.77rem}}
+@media(max-width:400px){.avatar-account{gap:4px;font-size:.67rem}.avatar-account #avatar-account{flex:1 1 100%}.avatar-dialog{gap:6px}.avatar-actions{gap:4px}.avatar-actions .btn{min-height:34px}.avatar-detail{gap:5px}.avatar-foot{font-size:.68rem}.shop-tools #open-avatar{padding:5px 6px}}
+@media(max-height:465px){.avatar-dialog{gap:5px;padding:8px}.avatar-heading h2{font-size:1rem}.avatar-nav .btn,.avatar-actions .btn,#avatar-close{min-height:28px;padding:4px 8px}.avatar-preview-box{padding:4px}.avatar-detail{gap:4px;padding:7px}#avatar-preview{height:100px}#avatar-rotate{min-height:26px}.avatar-foot{font-size:.65rem}}
+
+#avatar-equip:disabled{background:#332c43;color:#c0b1d3;border-color:#5e506f;box-shadow:none;opacity:1}

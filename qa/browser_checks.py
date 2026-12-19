@@ -236,4 +236,4 @@ with sync_playwright() as p:
  page.locator('#redeem-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Redemption confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');closed(page)
  assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[1,1]
  assert not errors,errors;record('PASS opt-in Combo game module loads via registry; shares both unchanged transaction reviews');browser.close()
-(TEST/'progression-browser-results.txt').write_text('\n'.join(result)+'\n');srv.shutdown()
+(TEST/'avatar-browser-regression-results.txt').write_text('\n'.join(result)+'\n');srv.shutdown()

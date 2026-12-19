@@ -1,0 +1,21 @@
+PASS 1440×900: room layout, keyboard movement, modal freeze and resume
+PASS 1366×768: room layout, keyboard movement, modal freeze and resume
+PASS 1280×720: room layout, keyboard movement, modal freeze and resume
+PASS 390×844: room layout, keyboard movement, modal freeze and resume
+PASS 320×568: room layout, keyboard movement, modal freeze and resume
+PASS 844×390: room layout, keyboard movement, modal freeze and resume
+PASS standard gamepad stick movement
+PASS three disabled expansion cabinets inspect without reward action
+PASS proximity only, explicit mint, pending-close guard, event reward and resume
+PASS redemption overlay and transaction fixture
+PASS recycle overlay and transaction fixture
+PASS victory reward choices fit phone portrait, landscape and desktop
+PASS Claw Grab win, options, reversible review, controller select, paid mint, freeze and resume
+PASS Claw Grab win, explicit redemption and updated ticket balance
+PASS winning round can reset or exit without additional transactions
+PASS Move to Mint tap-to-walk, three collectibles, finish marker, responsive chooser and explicit mint/redemption
+PASS physical collection counter and pagination
+PASS player journal statistics, filters, responsive pagination, profile scope and pause/resume
+PASS journal persists through browser reload and wallet reconnect
+PASS Move to Mint playable without wallet; guest victory recorded; transaction still requires wallet connection
+PASS opt-in Combo game module loads via registry; shares both unchanged transaction reviews

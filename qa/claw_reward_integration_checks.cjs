@@ -19,7 +19,7 @@ class Target{
 const html=read('index.html'), ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 const els=new Map(ids.map(id=>[id,new Target(id)]));
 const $=id=>{if(!els.has(id))els.set(id,new Target(id));return els.get(id);};
-for(const id of ['machine-overlay','claw-overlay','notice-overlay','stats-overlay','desk-overlay'])$(id).hidden=true;
+for(const id of ['machine-overlay','claw-overlay','notice-overlay','stats-overlay','desk-overlay','avatar-overlay'])$(id).hidden=true;
 for(const id of ['collection-modal','start-screen'])$(id).classList.add('hidden');
 $('world-wallet-hub').parentElement=$('wallet-home');$('world-activity').parentElement=$('activity-home');
 for(const id of ['mint-btn','redeem-btn','burn-btn','claw-reward-mint','claw-reward-redeem','claw-drop','claw-restart','claw-close','close-machine','open-player-stats','stats-close','stats-games','stats-history','stats-prev','stats-next'])$(id).button=true;

@@ -1,0 +1,132 @@
+Funfart Arcade World — Persistent Avatar Wardrobe development acceptance
+Baseline SHA-256 verified. All tests offline/fixture based; no user-wallet operations or live RPC.
+
+=== Node test groups — 69 PASS ===
+===== shop_engine =====
+PASS eight directional rows match supplied south-first counterclockwise grid
+PASS walking and normalized diagonal speed
+PASS all ten stations reachable with proximity and cabinet hit-testing
+PASS pathfinding routes around blocked counter and cabinet
+PASS manual movement cannot penetrate cabinet
+PASS all six NPCs patrol for 30 simulated seconds without fixture collision
+PASS player, NPC, target and animation clock freeze during modal pause
+PASS desktop/phone/landscape camera keeps avatar in viewport
+===== ui_unit =====
+PASS: action tab switching, ARIA state, hidden panels, wraparound and End key
+PASS: prize pagination, boundary state and viewport-dependent page size
+PASS: artwork fallback and optional title screen
+===== claw_engine =====
+PASS source-inspired three-toy layout and movement clamps
+PASS drop, lock motion during descent, detect grip, retract with one toy
+PASS carry to visible chute, release, win once and freeze final result
+PASS miss retracts without winning or soft-lock
+PASS failed delivery returns toy to play and allows retry
+PASS fresh game resets all local state
+===== claw_ui =====
+PASS mounted overlay: one animation loop, keyboard aim and drop
+PASS touch/pointer hold, cancellation, release, local victory, explicit choice and back
+PASS controller movement, A drop/release, win delegates to dialog menu, restart
+PASS exit, clean re-entry, blur input reset, Escape lifecycle
+===== claw_reward_integration =====
+PASS pre-win and miss cannot unlock either choice; victory itself sends no calls
+PASS controller/mouse choices enter the correct existing review; cancel returns to same victory; no charge
+PASS disconnected/disabled gating, exact on-chain mint value via fixture, pending duplicate and close guards, captured sender survives wallet switch, event reveal
+PASS actual redemption handler uses #10 × 1 for #11, confirmed refresh and return to arcade
+PASS insufficient ticket never reaches redeem even with stale enabled control
+PASS paused contract, wallet rejection and reverted receipt show no NFT reveal; close recovers
+PASS opt-in second game loaded from local module and both paid mint / ticket redemption paths reuse the original handlers
+PASS Move to Mint gate-free gameplay, letterbox/tap, three items and explicit marker, both shared existing transaction handlers and return to room
+PASS stats: one victory per completed round, review/cancel/rejection/revert do not inflate rewards; all games and direct station receipts correctly attributed
+PASS stats: profile separation, guest inspection, persistence, paginated filters, overlay freeze and controller back
+PASS confirmed redemption tracked before post-transaction metadata failure
+PASS Feed Glutt actual host controls, losses/wins, existing mint/redeem handlers and per-game journal integration
+PASS desk choice opens original review, cancel returns to desk, controller back resumes without writes or XP
+===== modular_arcade =====
+PASS configured new game and disabled fixture, constrained local module path, duplicate/reserved ID validation, lazy cache and retry
+PASS single active session, no choices while loading, late module cannot resurrect a closed cabinet
+PASS missing or malformed module fails closed; retry works; already-won initial state rejected
+PASS 2D keyboard/touch/controller driver, victory freeze, review rejection/back, one active review, stale reference and replay isolation
+===== move_to_mint =====
+PASS 60 seeded rounds: exactly three unique reachable tokens, no duplicate pickup, explicit finish, frozen victory
+PASS early finish marker cannot win, tap on solid prop resolves to safe position
+PASS keyboard/controller/manual override and directional, idle and NPC frame timing
+PASS approach final marker and action for standard gamepad/keyboard; replay resets all progress
+===== arcade_stats =====
+PASS fresh game rounds, exactly-once victory, no automatic reward, future game registry and zero totals
+PASS guest and individual wallet isolation, invalid profile/game rejected
+PASS successful receipt only; exact token ID and ticket amount, direct claims separate from game wins, duplicate tx hash across profiles/routes rejected
+PASS reload persistence, independent tab writes, chain/contract separation, exact large ticket totals
+PASS corrupt/unrecognized storage records ignored; snapshots are independent copies
+PASS storage denial and quota fallback remain non-blocking; session-only entries de-duplicated and warning enabled
+===== feed_glutt =====
+PASS start scene, original spawn cadence, keyboard/tap bounds
+PASS food points and hunger, harmful object, repeated collection prevention, triple stack match
+PASS wild triple clears, hook collision, repeated struggle, escape cooldown and difficulty
+PASS hunger and hook losses cannot unlock victory
+PASS 20 deterministic complete rounds: 9 wins and 11 losses; 400-point victory freezes
+===== profile_service =====
+PASS real EIP-191 signatures, wrong wallet/expired/replayed challenge denial, same-origin and session isolation
+PASS canonical Ethers ABI receipt interpretation, forged token/type ignored, failed/wrong-wallet/eventless claims excluded; round and tx deduplication
+PASS independent device sessions, shared per-wallet stats, actual ranked all-game/per-game casual leaderboard
+PASS SQLite restart persistence, idempotent import after restart, revocable independent sessions
+PASS actual frontend wallet-sign-in and sync client across two devices, new victory sync, leaderboard, logout and wallet switch
+PASS authenticated progression is derived server-side from deduplicated recorded victories; client XP, level and badge values ignored; wallet isolation and restart recovery
+===== profile_launcher =====
+PASS production launcher serves frontend and game artwork; prevents static access to server files, runtime, dependencies and QA
+===== progression =====
+PASS exact 100 XP per unique completed round, first level boundary, 18 initial badges, distinct-game and per-game milestones
+PASS reward receipts, failed mint, isolated wallets and guest cannot inflate another player; reload recovers XP and badges
+PASS previous v1 records backfill automatically, future enabled games extend catalogue without revoking earned badges, no history limit dependency
+PASS physical cabinet, two separate counters, three inactive expansion slots and unblocked interaction anchors
+===== avatar =====
+PASS exactly 7 supplied character sheets, 5 aura and 6 charm entries; XP, level and badge boundaries; unknown and locked items rejected
+PASS reload, guest/wallet/chain isolation, invalid inputs, locked cosmetics sanitized, unavailable storage falls back to session
+PASS cosmetics leave movement speed and collision unchanged; wardrobe replaces decorative shelf with same collision, all expansion cabinets preserved
+===== avatar_service =====
+PASS additive migration of previous event ledger, signed session ownership, same-origin, forged unlock rejection, two-device optimistic revision conflict and wallet isolation
+PASS server restart recovers cosmetics and original progression; returning to starter selection changes no rewards
+
+=== Full previous Chromium room/game/transaction regression — 21 PASS ===
+PASS 1440×900: room layout, keyboard movement, modal freeze and resume
+PASS 1366×768: room layout, keyboard movement, modal freeze and resume
+PASS 1280×720: room layout, keyboard movement, modal freeze and resume
+PASS 390×844: room layout, keyboard movement, modal freeze and resume
+PASS 320×568: room layout, keyboard movement, modal freeze and resume
+PASS 844×390: room layout, keyboard movement, modal freeze and resume
+PASS standard gamepad stick movement
+PASS three disabled expansion cabinets inspect without reward action
+PASS proximity only, explicit mint, pending-close guard, event reward and resume
+PASS redemption overlay and transaction fixture
+PASS recycle overlay and transaction fixture
+PASS victory reward choices fit phone portrait, landscape and desktop
+PASS Claw Grab win, options, reversible review, controller select, paid mint, freeze and resume
+PASS Claw Grab win, explicit redemption and updated ticket balance
+PASS winning round can reset or exit without additional transactions
+PASS Move to Mint tap-to-walk, three collectibles, finish marker, responsive chooser and explicit mint/redemption
+PASS physical collection counter and pagination
+PASS player journal statistics, filters, responsive pagination, profile scope and pause/resume
+PASS journal persists through browser reload and wallet reconnect
+PASS Move to Mint playable without wallet; guest victory recorded; transaction still requires wallet connection
+PASS opt-in Combo game module loads via registry; shares both unchanged transaction reviews
+
+=== Chromium profile/desk/ranks regression — 5 PASS ===
+PASS desk fits four viewports; controller choose/back and cancel preserve frozen room and do not submit transactions
+PASS actual Feed Glutt cabinet, start, falling objects, keyboard and tap input
+PASS actual browser victory automatically synced and reflected in casual ranks
+PASS same wallet sees 100 XP and collected badges in second context; badge view fits four viewport sizes
+PASS second browser context reads same wallet profile; responsive rank filter and pagination fit 4 viewports
+
+=== Final-source Chromium wardrobe acceptance — 4 PASS ===
+PASS physical wardrobe, locked preview without equip, controller back and four responsive viewports
+PASS actual guest victory unlock, equip two different slots, 8-direction preview rotation, movement and reload persistence
+PASS authenticated real victory, XP and game badge unlock, synced character, aura and charm equip and reconnect recovery
+PASS second wallet-authenticated browser recovers full loadout; locked aura cannot equip; stats and transaction totals unchanged
+
+=== Source integrity ===
+PASS all 186 previous files retained; 174 byte-identical; exactly 12 intentional edits
+PASS original wallet/contract configuration, ABI, mint/redeem/recycle handlers, read/refresh and guarded transaction entry points byte-identical
+PASS original receipt verification, database namespace/schema, signature/session checks, leaderboard and journal sync handlers byte-identical; additive avatar table/route only
+PASS all original game drivers, artwork, progression formula, reward journal and stats UI byte-identical
+PASS avatar/NPC movement, pathfinding, collision predicates, camera and input-agnostic room simulation functions byte-identical
+
+No previous source file deleted; all original sprites and game mechanics retained. No database, user credentials, node_modules or deployment included.

@@ -45,7 +45,7 @@ const manifest=[
 const slug=/^[a-z0-9][a-z0-9-]{0,50}$/;
 const localScript=/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.js$/;
 const localArt=/^[a-zA-Z0-9_-]+\.(png|webp|jpg|jpeg)$/i;
-const reserved=new Set(['mint','redeem','burn','collection','desk','npc','future']);
+const reserved=new Set(['mint','redeem','burn','collection','desk','wardrobe','npc','future']);
 function browserLoad(path){
  return new Promise((resolve,reject)=>{
   if(!root.document){reject(Error('Module not registered in this environment'));return;}

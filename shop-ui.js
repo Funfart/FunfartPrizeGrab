@@ -32,7 +32,7 @@ function mount(opts){
   const n=s.paused?null:E.near(s);lastNear=n;
   prompt.hidden=!n;act.disabled=!n;
   if(!n)return;
-  promptName.textContent=n.title;promptText.textContent=(n.action==='npc'?'Talk':n.action==='desk'?'Exchange':n.action==='collection'?'Browse':n.action==='mint'?'Mint review':n.action==='future'?'Inspect':'Play')+' · E / A';
+  promptName.textContent=n.title;promptText.textContent=(n.action==='npc'?'Talk':n.action==='desk'?'Exchange':n.action==='wardrobe'?'Customize':n.action==='collection'?'Browse':n.action==='mint'?'Mint review':n.action==='future'?'Inspect':'Play')+' · E / A';
   act.textContent=n.action==='npc'?'Talk':'Interact';
   const at=screen({x:n.ax,y:n.ay});
   const w=Math.min(190,cw-20);
@@ -92,7 +92,18 @@ function mount(opts){
   R.draw(ctx,E,s,images,camera,floor);updatePrompt();requestAnimationFrame(loop);
  }
  new ResizeObserver(layout).observe(stage);layout();requestAnimationFrame(loop);
- const api={reset,focus:()=>canvas.focus({preventScroll:true}),getState:()=>({player:{x:s.player.x,y:s.player.y,dir:s.player.dir,moving:s.player.moving},npcs:s.npcs.map(n=>({id:n.sprite.id,x:n.x,y:n.y,dir:n.dir,moving:n.moving})),paused:paused(),near:E.near(s)?.id||null,time:s.time,camera:{...camera}}),syncPause};
+ function appearance(loadout){
+  const A=root.FunfartArcadeAvatar;
+  return {sprite:E.sprites.find(sp=>sp.id===loadout?.character)||E.sprites[0],appearance:{aura:A?.item('aura',loadout?.aura)?.id||'classic',color:A?.item('aura',loadout?.aura)?.color||'#b7fd72',charm:A?.item('charm',loadout?.charm)?.id||'none'}};
+ }
+ function setAvatar(loadout){Object.assign(s.player,appearance(loadout));}
+ function previewAvatar(target,loadout,dir=0){
+  const c=target.getContext('2d'),look=appearance(loadout);
+  c.clearRect(0,0,target.width,target.height);c.imageSmoothingEnabled=false;
+  const size=Math.min((target.height-14)/1.17,target.width*.75);
+  R.drawAvatarPreview(c,{x:target.width/2,y:target.height-size*.17-6,sprite:{...look.sprite,size},appearance:look.appearance,dir,moving:false,anim:0},images,E);
+ }
+ const api={setAvatar,previewAvatar,reset,focus:()=>canvas.focus({preventScroll:true}),getState:()=>({player:{x:s.player.x,y:s.player.y,dir:s.player.dir,moving:s.player.moving},avatar:{character:s.player.sprite.id,aura:s.player.appearance?.aura||'classic',charm:s.player.appearance?.charm||'none'},npcs:s.npcs.map(n=>({id:n.sprite.id,x:n.x,y:n.y,dir:n.dir,moving:n.moving})),paused:paused(),near:E.near(s)?.id||null,time:s.time,camera:{...camera}}),syncPause};
  root.FunfartShop.snapshot=api.getState;return api;
 }
 root.FunfartShop={mount};

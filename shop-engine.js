@@ -7,9 +7,10 @@ const machines=[
  ...Registry.cabinets(),
  {id:'mint',label:'PRIZE GRAB',title:'Prize Grab',sub:'Random NFT mint',color:'#a8fa58',x:36,y:414,w:128,h:140,action:'mint',side:'right'},
  {id:'collection',label:'COLLECTION',title:'Collection Counter',sub:'Browse prizes & your NFTs',color:'#6edee9',x:100,y:571,w:174,h:70,action:'collection',side:'right'},
- {id:'desk',label:'REDEEM / RECYCLE',title:'Reward Exchange Desk',sub:'Redeem tickets or recycle NFTs',color:'#ffc174',x:788,y:558,w:250,h:100,action:'desk',side:'above'}
-].map(m=>({...m,ax:m.side==='right'?m.x+m.w+34:m.x+m.w/2,ay:m.side==='above'?m.y-34:m.side==='right'?m.y+m.h*.78:m.y+m.h+34,range:73}));
-const obstacles=[...machines.map(m=>({x:m.x+4,y:m.y+Math.min(46,m.h*.45),w:m.w-8,h:m.h-Math.min(46,m.h*.45)})),
+ {id:'desk',label:'REDEEM / RECYCLE',title:'Reward Exchange Desk',sub:'Redeem tickets or recycle NFTs',color:'#ffc174',x:788,y:558,w:250,h:100,action:'desk',side:'above'},
+ {id:'wardrobe',label:'STYLE',title:'Avatar Wardrobe',sub:'Customize your avatar',color:'#c4a2ff',x:1002,y:333,w:82,h:80,action:'wardrobe',ax:968,ay:390}
+].map(m=>({...m,ax:m.ax??(m.side==='right'?m.x+m.w+34:m.x+m.w/2),ay:m.ay??(m.side==='above'?m.y-34:m.side==='right'?m.y+m.h*.78:m.y+m.h+34),range:73}));
+const obstacles=[...machines.filter(m=>m.action!=='wardrobe').map(m=>({x:m.x+4,y:m.y+Math.min(46,m.h*.45),w:m.w-8,h:m.h-Math.min(46,m.h*.45)})),
  {x:86,y:650,w:174,h:43,id:'sofa'},
  {x:36,y:315,w:82,h:92,id:'vending'}, {x:1002,y:333,w:82,h:80,id:'shelf'},
  {x:32,y:117,w:43,h:50,id:'plant'}, {x:1040,y:117,w:44,h:50,id:'plant'}];

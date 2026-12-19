@@ -49,6 +49,22 @@ function create({journal,registry,getAccount,getSigner,onUpdate,request=root.fet
   resetAccount();if(!authenticated)return;queued=true;if(busy||task)return;
   task=setTimeout(()=>{task=null;sync();},150);
  }
+ async function saveAvatar(loadout){
+  const w=resetAccount(),v=version;
+  if(!w||!authenticated||!remote||busy)return {ok:false,message:'Wait for profile sync, then try again.'};
+  if(!Number.isSafeInteger(remote.avatar?.revision))return {ok:false,message:'Update the profile server to enable wardrobe sync.'};
+  busy=true;update();
+  try{
+   const data=await api('avatar',{wallet:w,revision:remote.avatar.revision,loadout});
+   if(!current(w,v))return {ok:false,message:'Wallet changed.'};
+   remote=data.profile;return {ok:true,message:'Equipped · synced to wallet.'};
+  }catch(e){
+   if(!current(w,v))return {ok:false,message:'Wallet changed.'};
+   if(e.status===409){try{const p=await api('profile?wallet='+encodeURIComponent(w));if(current(w,v))remote=p;}catch{}}
+   if(e.status===401||e.status===403){authenticated=false;remote=null;message='Sign in again to sync.';}
+   return {ok:false,message:e.status===409?'Wardrobe changed on another device. Review and equip again.':e.status===400?'Cosmetic not unlocked in the synced profile.':'Unable to save to wallet. Try again.'};
+  }finally{busy=false;update();if(queued&&authenticated)changed();else if(!current(w,v)&&wallet())check();}
+ }
  async function logout(){
   if(busy)return;version++;authenticated=false;remote=null;acked=new Set();busy=true;update();
   try{await api('logout',{});message='Signed out · device history retained.';}
@@ -61,7 +77,7 @@ function create({journal,registry,getAccount,getSigner,onUpdate,request=root.fet
   catch{if(v!==boardVersion)return;boardStatus='Shared leaderboard unavailable on this host.';}
   update();
  }
- return {check,login,logout,changed,leaderboard,snapshot(owner){return owner!=='guest'&&authenticated&&owner.toLowerCase()===active&&wallet()===active?remote:null;},
+ return {check,login,logout,changed,leaderboard,saveAvatar,snapshot(owner){return owner!=='guest'&&authenticated&&owner.toLowerCase()===active&&wallet()===active?remote:null;},
   state(){return {authenticated:authenticated&&wallet()===active,busy,message,board,boardStatus};}};
 }
 root.FunfartArcadeProfile={create};

@@ -2,7 +2,7 @@
 // writes or reward authorization. Server verifies claim receipts independently.
 'use strict';
 const {DatabaseSync}=require('node:sqlite'),crypto=require('node:crypto');
-const Registry=require('../arcade-registry.js'),Progression=require('../arcade-progression.js');
+const Registry=require('../arcade-registry.js'),Progression=require('../arcade-progression.js'),Avatar=require('../arcade-avatar.js');
 const CHAIN=84532,CONTRACT='0xd373e3b1574013c29bbe9286c7968039a8bc0ca5';
 const wallet=v=>typeof v==='string'&&/^0x[0-9a-f]{40}$/i.test(v)?v.toLowerCase():null;
 const hash=v=>typeof v==='string'&&/^0x[0-9a-f]{64}$/i.test(v)?v.toLowerCase():null;
@@ -42,6 +42,7 @@ function createService({dbPath,origin,verifySignature,verifyClaim,clock=Date.now
  const get=(sql,...args)=>db.prepare(sql).get(...args),all=(sql,...args)=>db.prepare(sql).all(...args),run=(sql,...args)=>db.prepare(sql).run(...args);
  run('INSERT OR IGNORE INTO service_meta VALUES(?,?)','namespace',CHAIN+':'+CONTRACT);
  if(get('SELECT value FROM service_meta WHERE key=?','namespace').value!==CHAIN+':'+CONTRACT){db.close();throw Error('Profile database belongs to a different deployment');}
+ db.exec('CREATE TABLE IF NOT EXISTS avatars(wallet TEXT PRIMARY KEY,character TEXT NOT NULL,aura TEXT NOT NULL,charm TEXT NOT NULL,revision INTEGER NOT NULL)');
  const cookie='funfart_session',secure=site.protocol==='https:'?'; Secure':'';
  const token=req=>{const v=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);return /^[0-9a-f]{64}$/.test(v||'')?v:null;};
  const owner=req=>{const t=token(req);return t?get('SELECT wallet FROM sessions WHERE token=? AND expires>?',digest(t),clock())?.wallet:null;};
@@ -63,7 +64,9 @@ function createService({dbPath,origin,verifySignature,verifyClaim,clock=Date.now
   for(const r of rows){const prop=r.type==='victory'?'victories':r.type==='mint'?'mints':'redemptions';if(r.type==='victory')victories+=r.n;else if(r.type==='mint')mints+=r.n;else {redemptions+=r.n;tickets+=r.spent;}if(r.game){if(!byGame.has(r.game))byGame.set(r.game,{gameId:r.game,title:r.game,victories:0,mints:0,redemptions:0});byGame.get(r.game)[prop]+=r.n;}}
   const history=all('SELECT * FROM events WHERE wallet=? ORDER BY at DESC,event_key DESC LIMIT 1000',w).map(r=>({key:r.event_key,type:r.type,profile:w,at:r.at,source:r.game?{gameId:r.game,title:games.get(r.game)||r.game}:null,...(r.tx?{txHash:r.tx,tokenId:r.token}:{}),...(r.type==='redeem'?{ticketId:r.ticket,ticketsUsed:String(r.used)}:{})}));
   const snapshot={profile:w,victories,mints,redemptions,ticketsUsed:String(tickets),games:[...byGame.values()],history,totalHistory:victories+mints+redemptions,storageAvailable:true,invalidRecords:false};
-  return {...snapshot,progression:Progression.derive(snapshot)};
+  const progression=Progression.derive(snapshot);
+  const equipped=get('SELECT character,aura,charm,revision FROM avatars WHERE wallet=?',w);
+  return {...snapshot,progression,avatar:{...Avatar.normalize(equipped,progression),revision:equipped?.revision??0}};
  }
  function leaderboard(game){
   if(game!=='all'&&!games.has(game))throw fail(400,'Unknown game');
@@ -99,6 +102,17 @@ function createService({dbPath,origin,verifySignature,verifyClaim,clock=Date.now
    const w=owner(req);if(!w)throw fail(401,'Sign in to your wallet profile');
    if(req.method==='GET'&&route==='profile'){
     if(wallet(url.searchParams.get('wallet'))!==w)throw fail(403,'Wallet session mismatch');return json(res,200,profile(w));
+   }
+   if(req.method==='POST'&&route==='avatar'){
+    const b=await body(req);if(wallet(b.wallet)!==w)throw fail(403,'Wallet session mismatch');
+    const p=profile(w);
+    if(!Number.isSafeInteger(b.revision)||b.revision<0||b.revision!==p.avatar.revision)throw fail(409,'Wardrobe changed on another device. Refresh and try again.');
+    if(!Avatar.valid(b.loadout,p.progression))throw fail(400,'Unknown or locked cosmetic');
+    const l=b.loadout;
+    // No await between reading revision and writing: one synchronous SQLite operation.
+    const result=run('INSERT INTO avatars(wallet,character,aura,charm,revision) VALUES(?,?,?,?,1) ON CONFLICT(wallet) DO UPDATE SET character=excluded.character,aura=excluded.aura,charm=excluded.charm,revision=avatars.revision+1 WHERE avatars.revision=?',w,l.character,l.aura,l.charm,b.revision);
+    if(result.changes!==1)throw fail(409,'Wardrobe changed on another device. Refresh and try again.');
+    return json(res,200,{profile:profile(w)});
    }
    if(req.method==='POST'&&route==='sync'){
     const b=await body(req);if(wallet(b.wallet)!==w)throw fail(403,'Wallet session mismatch');

@@ -53,6 +53,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   <link rel="stylesheet" href="shop.css">
   <link rel="stylesheet" href="claw.css">
   <link rel="stylesheet" href="arcade-stats.css">
+  <link rel="stylesheet" href="avatar.css">
 </head>
 <body>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
@@ -82,7 +83,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
       <div class="shop-toolbar">
         <div class="shop-location"><span class="shop-lamp"></span><strong>Arcade &amp; Prize Shop</strong><small>Base Sepolia · testnet</small></div>
         <div class="shop-controls-legend">WASD / arrows · E interact · click to walk · gamepad A/B</div>
-        <div class="shop-tools"><button class="btn secondary" id="open-player-stats" type="button" aria-haspopup="dialog" aria-controls="stats-overlay">★ <span id="player-level-label">Lv. 1</span> · Stats</button><button class="btn secondary refresh-button" id="refresh-btn" type="button" aria-label="Refresh prizes" title="Refresh prizes">↻</button></div>
+        <div class="shop-tools"><button class="btn secondary" id="open-player-stats" type="button" aria-haspopup="dialog" aria-controls="stats-overlay">★ <span id="player-level-label">Lv. 1</span> · Stats</button><button class="btn secondary" id="open-avatar" type="button" aria-haspopup="dialog" aria-controls="avatar-overlay">Avatar</button><button class="btn secondary refresh-button" id="refresh-btn" type="button" aria-label="Refresh prizes" title="Refresh prizes">↻</button></div>
       </div>
       <section id="shop-stage" aria-label="Walkable arcade room">
         <canvas id="shop-canvas" tabindex="0" aria-label="Arcade room. Move using WASD, arrows, mouse or touch. Press E near a station to interact."></canvas>
@@ -224,6 +225,19 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
         <button id="desk-recycle" class="btn secondary exchange-choice" type="button"><strong>↻ Recycle a prize</strong><small>Burn eligible NFTs for ticket rewards</small></button>
       </div>
     </div>
+    <div id="avatar-overlay" class="world-dialog" role="dialog" aria-modal="true" aria-labelledby="avatar-title" hidden>
+      <div class="avatar-dialog">
+        <header class="avatar-heading"><h2 id="avatar-title">Avatar wardrobe</h2><button id="avatar-close" class="btn secondary" type="button" aria-label="Return to arcade">×</button></header>
+        <div class="avatar-account"><span id="avatar-account">Guest · this device</span><span id="avatar-progress">Lv. 1 · 0 XP</span><span id="avatar-count">3 / 18 unlocked</span></div>
+        <div class="avatar-nav" role="group" aria-label="Cosmetic categories"><button id="avatar-tab-character" class="btn secondary" type="button" aria-pressed="true">Characters</button><button id="avatar-tab-aura" class="btn secondary" type="button" aria-pressed="false">Auras</button><button id="avatar-tab-charm" class="btn secondary" type="button" aria-pressed="false">Charms</button></div>
+        <div class="avatar-showcase">
+          <div class="avatar-preview-box"><canvas id="avatar-preview" width="240" height="190" role="img" aria-label="Preview of selected avatar and cosmetics"></canvas><button id="avatar-rotate" class="btn secondary" type="button">↻ Rotate</button></div>
+          <div class="avatar-detail"><span id="avatar-item-state" aria-live="polite">Equipped</span><strong id="avatar-item-name">Arcade Bot</strong><p id="avatar-item-description"></p><span id="avatar-requirement">Starter item</span></div>
+        </div>
+        <div class="avatar-actions"><button id="avatar-prev" class="btn secondary" type="button" aria-label="Previous cosmetic">← Prev</button><span id="avatar-page" aria-live="polite">1 / 7</span><button id="avatar-next" class="btn secondary" type="button" aria-label="Next cosmetic">Next →</button><button id="avatar-equip" class="btn primary" type="button" disabled>Equip</button></div>
+        <div class="avatar-foot"><span>Equipped: <strong id="avatar-equipped">Arcade Bot · Classic Green · No Charm</strong></span><span id="avatar-feedback" role="status">Cosmetic items do not change rewards.</span></div>
+      </div>
+    </div>
     <div id="stats-overlay" class="world-dialog" role="dialog" aria-modal="true" aria-labelledby="stats-title" hidden>
       <div class="stats-dialog">
         <header class="stats-heading"><h2 id="stats-title">Player profile &amp; rewards</h2><button id="stats-close" class="btn secondary" type="button" aria-label="Return to arcade">×</button></header>
@@ -259,6 +273,8 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
 <script src="claw-ui.js"></script>
 <script src="arcade-game-host.js"></script>
 <script src="arcade-progression.js"></script>
+<script src="arcade-avatar.js"></script>
+<script src="arcade-avatar-ui.js"></script>
 <script src="arcade-stats.js"></script>
 <script src="arcade-stats-ui.js"></script>
 <script src="arcade-profile.js"></script>
@@ -1668,22 +1684,24 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   // Game-to-Web3 presentation bridge. Transaction handlers below remain the
   // sole intentional entry points to existing write functions.
   const machineOverlay = $("machine-overlay"), noticeOverlay = $("notice-overlay"), clawOverlay = $("claw-overlay");
-  const statsOverlay = $("stats-overlay"), deskOverlay = $("desk-overlay");
+  const statsOverlay = $("stats-overlay"), deskOverlay = $("desk-overlay"), avatarOverlay = $("avatar-overlay");
   const shell = $("app-shell"), worldWallet = $("world-wallet-hub"), worldActivity = $("world-activity");
   const walletHome = worldWallet.parentElement, activityHome = worldActivity.parentElement;
   let stationMode = null, stationPending = false, walletPending = false, shop = null;
   let stationFromGame = false, stationFromDesk = false, stationActionStarted = false, stationRewardSource = null;
-  let statsJournal = null, statsUI = null, activeStatsRound = null, profileClient = null;
+  let statsJournal = null, statsUI = null, activeStatsRound = null, profileClient = null, avatarUI = null;
   // Stats are observational only: storage or UI failures must never abort a transaction or game.
   function safeStats(fn) { try { return fn(); } catch (e) { console.warn("Arcade stats unavailable:", e); return null; } }
   safeStats(() => {
     statsJournal = window.FunfartArcadeStats.create({chainId:CHAIN_ID,contractAddress:CONTRACT_ADDRESS});
     profileClient = window.FunfartArcadeProfile?.create({journal:statsJournal,registry:window.FunfartArcadeRegistry,
-      getAccount:()=>lastLoadedWallet,getSigner:()=>signer,onUpdate:()=>statsUI?.refresh()});
+      getAccount:()=>lastLoadedWallet,getSigner:()=>signer,onUpdate:()=>{statsUI?.refresh();avatarUI?.refresh();}});
     statsUI = window.FunfartArcadeStatsUI?.mount({journal:statsJournal,registry:window.FunfartArcadeRegistry,profileClient,
       getAccount:()=>lastLoadedWallet,explorer:EXPLORER_TX});
+    avatarUI = window.FunfartArcadeAvatarUI?.mount({journal:statsJournal,registry:window.FunfartArcadeRegistry,profileClient,
+      getAccount:()=>lastLoadedWallet,getShop:()=>shop,chainId:CHAIN_ID,contractAddress:CONTRACT_ADDRESS});
   });
-  function refreshStatsProfile() { safeStats(()=>{statsUI?.refresh();profileClient?.check();}); }
+  function refreshStatsProfile() { safeStats(()=>{statsUI?.refresh();avatarUI?.refresh();profileClient?.check();}); }
   function recordConfirmedReward(event) {
     safeStats(()=>{statsJournal?.confirmed({...event,source:stationRewardSource});profileClient?.changed();});
   }
@@ -1706,12 +1724,12 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
       return safeStats(()=>{
         const ticket=activeStatsRound.ticket;
         if(!ticket||!statsJournal?.victory(ticket)) return null;
-        profileClient?.changed();statsUI?.refresh();
+        profileClient?.changed();statsUI?.refresh();avatarUI?.refresh();
         return {xp:window.FunfartArcadeProgression.XP_PER_WIN};
       });
     }
   });
-  const modalVisible = () => !machineOverlay.hidden || !noticeOverlay.hidden || !clawOverlay.hidden || !statsOverlay.hidden || !deskOverlay.hidden ||
+  const modalVisible = () => !machineOverlay.hidden || !noticeOverlay.hidden || !clawOverlay.hidden || !statsOverlay.hidden || !deskOverlay.hidden || !avatarOverlay.hidden ||
     !collectionModal.classList.contains("hidden") || arcade.classList.contains("hidden");
   const lockClose = () => {
     $("close-machine").disabled = stationPending || walletPending || isBusy;
@@ -1726,6 +1744,16 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
         !machineOverlay.hidden || !noticeOverlay.hidden ||
         !collectionModal.classList.contains("hidden") || arcade.classList.contains("hidden")) return false;
     return openStation({action:request.mode,title:request.title+" · "+(request.mode === "mint" ? "Random NFT" : "Redeem NFT")}, request);
+  }
+  function openAvatar() {
+    if (!avatarUI || modalVisible() || gameHost.isActive() || stationPending || walletPending || isBusy) return;
+    shell.inert = true;shop?.reset();
+    if(safeStats(()=>{avatarUI.open();return true;})!==true){avatarOverlay.hidden=true;shell.inert=false;shop?.focus();return;}
+    $("avatar-close").focus();
+  }
+  function closeAvatar() {
+    if(avatarOverlay.hidden)return;
+    avatarOverlay.hidden=true;shell.inert=false;shop?.reset();shop?.focus();
   }
   function openDesk() {
     shell.inert = true;deskOverlay.hidden = false;shop?.reset();$("desk-close").focus();
@@ -1744,6 +1772,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     if (stationMode || stationPending || walletPending || isBusy || modalVisible()) return false;
     if (gameHost.isActive() && !gameHost.matchesReview(gameReview)) return false;
     if (gameReview && !gameHost.matchesReview(gameReview)) return false;
+    if (target.action === "wardrobe") {openAvatar();return;}
     if (target.action === "desk") { openDesk(); return; }
     if (target.action === "collection") { openCollectionModal(); return; }
     if (target.action === "game") {
@@ -1831,6 +1860,8 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   }
   $("close-machine").addEventListener("click", closeStation);
   $("notice-close").addEventListener("click", closeNotice);
+  $("open-avatar").addEventListener("click", openAvatar);
+  $("avatar-close").addEventListener("click", closeAvatar);
   $("desk-close").addEventListener("click", closeDesk);
   $("desk-redeem").addEventListener("click", () => chooseDesk("redeem"));
   $("desk-recycle").addEventListener("click", () => chooseDesk("burn"));
@@ -1840,7 +1871,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   const focusables = el => [...el.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href],[tabindex="0"]')]
     .filter(e => e.getClientRects().length && e.tabIndex >= 0 && !e.closest('[hidden]'));
   const currentDialog = () => !clawOverlay.hidden ? clawOverlay : !noticeOverlay.hidden ? noticeOverlay : !machineOverlay.hidden ? machineOverlay :
-    !statsOverlay.hidden ? statsOverlay : !deskOverlay.hidden ? deskOverlay : !collectionModal.classList.contains("hidden") ? collectionModal : arcade.classList.contains("hidden") ? startScreen : null;
+    !statsOverlay.hidden ? statsOverlay : !deskOverlay.hidden ? deskOverlay : !avatarOverlay.hidden ? avatarOverlay : !collectionModal.classList.contains("hidden") ? collectionModal : arcade.classList.contains("hidden") ? startScreen : null;
   function padUI(command) {
     if (stationPending || walletPending || isBusy || document.hidden) return;
     const dialog = currentDialog(); if (!dialog) return;
@@ -1850,6 +1881,7 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
       else if (dialog === collectionModal) closeCollectionModal();
       else if (dialog === statsOverlay) closeStats();
       else if (dialog === deskOverlay) closeDesk();
+      else if (dialog === avatarOverlay) closeAvatar();
       else if (dialog === startScreen) startScreen.click();
       return;
     }
@@ -1874,8 +1906,8 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
   }
   document.addEventListener("keydown", event => {
     const dialog = currentDialog();
-    if (dialog !== machineOverlay && dialog !== noticeOverlay && dialog !== clawOverlay && dialog !== statsOverlay && dialog !== deskOverlay) return;
-    if (event.key === "Escape" && dialog !== clawOverlay) {event.preventDefault();dialog===machineOverlay?closeStation():dialog===statsOverlay?closeStats():dialog===deskOverlay?closeDesk():closeNotice();return;}
+    if (dialog !== machineOverlay && dialog !== noticeOverlay && dialog !== clawOverlay && dialog !== statsOverlay && dialog !== deskOverlay && dialog !== avatarOverlay) return;
+    if (event.key === "Escape" && dialog !== clawOverlay) {event.preventDefault();dialog===machineOverlay?closeStation():dialog===statsOverlay?closeStats():dialog===deskOverlay?closeDesk():dialog===avatarOverlay?closeAvatar():closeNotice();return;}
     if (event.key === "Tab") {
       const list = focusables(dialog);if(!list.length){event.preventDefault();return;}
       if(!list.includes(document.activeElement)){event.preventDefault();list[0].focus();}
@@ -1887,6 +1919,8 @@ button:disabled{opacity:.48;cursor:not-allowed} a{color:var(--accent2);text-deco
     isPaused: () => modalVisible() || gameHost.isActive() || stationPending || walletPending || isBusy,
     onInteract: openStation, onPadUI: padUI, onPadGame: input => gameHost.pad(input)
   });
+
+  safeStats(()=>avatarUI?.refresh());
 
   startScreen.addEventListener("click", () => {
     startScreen.classList.add("hidden");
