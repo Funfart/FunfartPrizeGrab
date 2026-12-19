@@ -3,20 +3,34 @@
 'use strict';
 function mount({journal,registry,getAccount,explorer,profileClient}){
  const $=id=>document.getElementById(id),overlay=$('stats-overlay');
- let view='games',filter='all',scope='current',page=0,rankGame='all';
+ let view='games',filter='all',badgeFilter='all',scope='current',page=0,rankGame='all';
  const set=(id,text)=>{$(id).textContent=String(text);};
  const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el;};
  const profile=()=>scope==='guest'?'guest':getAccount()||'guest';
  const perPage=()=>root.innerHeight<=465?1:root.innerHeight<=660?2:4;
  const titleFor=e=>e.source?.title||(e.type==='mint'?'Prize Grab':'Redeem station');
  function render(){
-  if(overlay.hidden||!journal)return;
+  if(!journal)return;
   const account=getAccount(),owner=profile(),local=journal.snapshot(owner,registry.cabinets()),shared=profileClient?.snapshot(owner),snap=shared||local,profileState=profileClient?.state();
+  const progression=snap.progression||root.FunfartArcadeProgression.derive(snap);
+  // Keep the small room-level indicator current even when the panel is closed.
+  const activeOwner=getAccount()||'guest';
+  const activeSnapshot=owner===activeOwner?snap:(profileClient?.snapshot(activeOwner)||journal.snapshot(activeOwner,registry.cabinets()));
+  const active=activeSnapshot.progression||root.FunfartArcadeProgression.derive(activeSnapshot);
+  set('player-level-label','Lv. '+(active?.level||1));
+  if(overlay.hidden)return;
+  set('stats-level','Lv. '+progression.level);
+  set('stats-xp',progression.xp.toLocaleString()+' XP');
+  set('stats-xp-next',progression.xpToNext+' XP to next');
+  $('stats-xp-bar').max=progression.nextLevelXP;$('stats-xp-bar').value=progression.levelXP;
+  set('stats-badge-count',progression.earned+' badges');
+  $('stats-badges').setAttribute('aria-pressed',String(view==='badges'));
+  $('badge-filter').hidden=view!=='badges';$('badge-filter').value=badgeFilter;
   $('stats-scope').disabled=!account;$('stats-scope').value=scope;
   set('stats-profile',owner==='guest'?'Guest · this device':owner.slice(0,6)+'…'+owner.slice(-4)+(shared?' · synced':' · this device'));
   $('stats-profile').title=owner;
   set('stats-wins',snap.victories);set('stats-mints',snap.mints);set('stats-redemptions',snap.redemptions);
-  set('stats-tickets',snap.ticketsUsed+' $BESTY Bucks spent in recorded redemptions');
+  set('stats-tickets',view==='badges'?'100 XP per victory · 500 XP per level · Off-chain badges':snap.ticketsUsed+' $BESTY Bucks spent in recorded redemptions');
   $('stats-games').setAttribute('aria-pressed',String(view==='games'));
   $('stats-history').setAttribute('aria-pressed',String(view==='history'));
   if(profileClient){
@@ -29,10 +43,10 @@ function mount({journal,registry,getAccount,explorer,profileClient}){
   }else $('stats-leaderboard').hidden=true;
   $('stats-filter').hidden=view!=='history';
   $('stats-filter').value=filter;
-  const items=view==='ranks'?(profileState?.board?.game===rankGame?profileState.board.rows:[]):view==='games'?snap.games:snap.history.filter(e=>filter==='all'||e.type===filter);
+  const items=view==='ranks'?(profileState?.board?.game===rankGame?profileState.board.rows:[]):view==='games'?snap.games:view==='badges'?progression.badges.filter(b=>badgeFilter==='all'||b.earned===(badgeFilter==='earned')).sort((a,b)=>Number(b.earned)-Number(a.earned)):snap.history.filter(e=>filter==='all'||e.type===filter);
   const size=perPage(),pages=Math.max(1,Math.ceil(items.length/size));page=Math.min(page,pages-1);
   const body=$('stats-rows');body.replaceChildren();
-  if(!items.length)body.appendChild(make('p',view==='ranks'?(profileState?.boardStatus||'No ranked victories yet.'):view==='games'?'No arcade games registered.':'No recorded activity yet.','stats-empty'));
+  if(!items.length)body.appendChild(make('p',view==='ranks'?(profileState?.boardStatus||'No ranked victories yet.'):view==='games'?'No arcade games registered.':view==='badges'?'No badges in this view.':'No recorded activity yet.','stats-empty'));
   for(const item of items.slice(page*size,(page+1)*size)){
    const row=make('div','','stats-row'),info=make('div','','stats-info');
    if(view==='ranks'){
@@ -40,6 +54,12 @@ function mount({journal,registry,getAccount,explorer,profileClient}){
     info.appendChild(make('strong','#'+item.rank+' · '+short+(account?.toLowerCase()===item.wallet?' (you)':'')));
     info.appendChild(make('small',item.mints+' verified mints · '+item.redemptions+' verified redemptions'));
     row.appendChild(info);row.appendChild(make('b',item.victories+' wins','stats-win-badge'));
+   }else if(view==='badges'){
+    row.className+=' achievement-row'+(item.earned?' earned':' locked');
+    const image=document.createElement('img');image.className='achievement-art';image.alt='';image.src='assets/achievements/'+item.art+'.png';row.appendChild(image);
+    info.appendChild(make('strong',item.title));
+    info.appendChild(make('small',item.description+' · '+item.progress+'/'+item.target));
+    row.appendChild(info);row.appendChild(make('b',item.earned?'Collected':'Locked','achievement-state'));
    }else if(view==='games'){
     info.appendChild(make('strong',item.title));
     info.appendChild(make('small',item.mints+' minted · '+item.redemptions+' redeemed'));
@@ -61,6 +81,8 @@ function mount({journal,registry,getAccount,explorer,profileClient}){
  }
  const selectView=v=>{view=v;page=0;render();};
  $('stats-games').addEventListener('click',()=>selectView('games'));
+ $('stats-badges').addEventListener('click',()=>selectView('badges'));
+ $('badge-filter').addEventListener('change',e=>{badgeFilter=e.target.value;page=0;render();});
  $('stats-history').addEventListener('click',()=>selectView('history'));
  if(profileClient){
   $('profile-sign-in').addEventListener('click',()=>profileClient.state().authenticated?profileClient.logout():profileClient.login());
@@ -74,7 +96,8 @@ function mount({journal,registry,getAccount,explorer,profileClient}){
  $('stats-next').addEventListener('click',()=>{page++;render();});
  root.addEventListener('resize',render);
  root.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(journal.prefix))render();});
- return {open(){view='games';filter='all';scope='current';page=0;overlay.hidden=false;render();profileClient?.check();},refresh(){if(!getAccount())scope='current';render();}};
+ render();
+ return {open(){view='games';filter='all';badgeFilter='all';scope='current';page=0;overlay.hidden=false;render();profileClient?.check();},refresh(){if(!getAccount())scope='current';render();}};
 }
 root.FunfartArcadeStatsUI={mount};
 })(window);

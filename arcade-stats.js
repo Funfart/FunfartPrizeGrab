@@ -1,9 +1,9 @@
 /* Device-local, observational arcade journal. Never authorizes a reward.
  * One key per event avoids aggregate overwrite when independent tabs write. */
 (function(root,factory){
- const api=factory(root);
+ const api=factory(root,typeof module==='object'&&module.exports?require('./arcade-progression.js'):root.FunfartArcadeProgression);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.FunfartArcadeStats=api;
-})(typeof window!=='undefined'?window:globalThis,function(root){
+})(typeof window!=='undefined'?window:globalThis,function(root,Progression){
 'use strict';
 const addr=/^0x[0-9a-f]{40}$/i,hash=/^0x[0-9a-f]{64}$/i,slug=/^[a-z0-9][a-z0-9-]{0,50}$/,uint=/^(0|[1-9][0-9]{0,77})$/,roundId=/^[a-zA-Z0-9-]{1,100}$/;
 const clean=(x,n=80)=>typeof x==='string'?x.trim().slice(0,n):'';
@@ -92,7 +92,8 @@ function create({chainId,contractAddress,storage,now=()=>Date.now(),id=unique}={
    if(e.type==='mint'){mints++;if(g)g.mints++;}
    if(e.type==='redeem'){redemptions++;tickets+=BigInt(e.ticketsUsed);if(g)g.redemptions++;}
   }
-  return {profile:owner,victories,mints,redemptions,ticketsUsed:tickets.toString(),games:Array.from(games.values()),history,storageAvailable:available,invalidRecords:invalid};
+  const snapshot={profile:owner,victories,mints,redemptions,ticketsUsed:tickets.toString(),games:Array.from(games.values()),history,storageAvailable:available,invalidRecords:invalid};
+  return {...snapshot,progression:Progression.derive(snapshot)};
  }
  return Object.freeze({beginRound,victory,confirmed,snapshot,prefix});
 }

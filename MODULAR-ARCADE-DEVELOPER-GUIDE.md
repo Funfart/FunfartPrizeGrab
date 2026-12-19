@@ -1,5 +1,7 @@
 # Funfart Arcade — modular game and NFT reward development kit
 
+> Current release: [Player Progression & Arcade Services](PROGRESSION-ARCADE-SERVICES-RELEASE.md). The original scope below records the earlier modular milestone; use the current release for room layout, profile progression, and deployment.
+
 ## Development scope
 
 Baseline: checksum-verified
@@ -49,30 +51,33 @@ browser JavaScript environment, not a security sandbox. Do not install
 untrusted game files. Any future economically valuable free-reward
 mechanism needs an independently designed authoritative reward system.
 
-## Quick start: enable the example cabinet
+## Quick start: enable the example cabinet (current layout)
 
-1. Extract the release and open the inner FunfartPrizeGrab-main folder in
-   VS Code.
-2. Open arcade-registry.js and locate the second entry:
+1. Extract the release and open the inner FunfartPrizeGrab-main folder in VS Code.
+2. Open arcade-registry.js. Replace the disabled expansion-1 record with:
 
 ```js
-id: 'future-b',
-gameId: 'combo-demo',
-enabled: false,
+{
+ id:'expansion-1',gameId:'combo-demo',enabled:true,
+ title:'Combo Challenge',label:'COMBO',sub:'Play the combo challenge',
+ color:'#edb762',x:83,y:105,w:142,h:144,
+ artFile:null,placeholderArt:'cabinet-expansion.png',script:'games/combo-demo.js'
+},
 ```
 
-3. Change only enabled to true. Save, refresh the app (hard refresh if
-   cached). No HTML or smart contract edits are required.
-4. Visit the gold Combo cabinet. A simple playable target-alignment game
-   loads from games/combo-demo.js. Move left/right and hit three targets.
-   After success, the shared Random NFT / Redeem NFT choices appear.
-5. To restore the original coming-soon cabinet, set enabled to false.
+3. Save, restart the Node server so its registry recognizes the new game ID, then
+   hard-refresh the app. Visit the first reserved cabinet; move left/right and
+   hit three targets. Its win automatically contributes XP and its own badges,
+   and offers the original paid mint / eligible redemption reviews.
+4. For production, keep established game IDs stable: changing an ID changes
+   attribution. To temporarily disable a game, keep its identity and set
+   enabled to false. The server accepts sync for currently enabled games;
+   already-synced victories stay in the profile while offline unsynced wins for
+   retired games are not accepted by the existing service.
 
-The sample uses a procedural cabinet-art fallback when enabled so that the
-old "COMING SOON" image is not displayed as an active machine. To supply
-custom pixel art, put your image under assets/arcade/ and set artFile to the
-filename, e.g. 'cabinet-combo.png'. Leave placeholderArt set to a suitable
-coming-soon asset.
+The example uses the renderer fallback when active. Supply an original cabinet
+image under assets/arcade/ and set artFile to its filename. The disabled
+version uses placeholderArt. No signer or contract code changes are needed.
 
 ## Adding your own game
 
@@ -117,22 +122,22 @@ window.FunfartArcadeRegistry.register('my-game', () => ({
 
 ### 2. Configure a cabinet
 
-To repurpose the reserved gold cabinet, edit its existing entry (the
+To repurpose the second reserved expansion cabinet, edit its existing entry (the
 following is a complete example of the entry; replace it, do not add a
 second entry at the same position):
 
 ```js
 {
-  id: 'future-b',
+  id: 'expansion-2',
   gameId: 'my-game',
   enabled: true,
   title: 'My Game',
   label: 'MY GAME',
   sub: 'Play to unlock reward choices',
   color: '#ffc174',
-  x: 896, y: 105, w: 142, h: 144,
+  x: 246, y: 105, w: 142, h: 144,
   artFile: null, // optional local filename in assets/arcade/
-  placeholderArt: 'cabinet-future.png',
+  placeholderArt: 'cabinet-expansion.png',
   script: 'games/my-game.js'
 }
 ```

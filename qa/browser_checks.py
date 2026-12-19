@@ -93,7 +93,11 @@ with sync_playwright() as p:
     j=page.locator('#shop-joystick').bounding_box();before=snap(page)
     page.mouse.move(j['x']+j['width']*.78,j['y']+j['height']*.5);page.mouse.down();page.wait_for_timeout(400);page.mouse.up()
     assert snap(page)['player']['x']>before['player']['x']+15
-   page.locator('#open-collection-modal').click();assert page.locator('#collection-modal').is_visible();page.wait_for_function("FunfartShop.snapshot().paused")
+   # Collection is now an in-world interaction, not a toolbar shortcut.
+   page.locator('#shop-canvas').focus()
+   page.keyboard.down('ArrowDown');page.wait_for_function("FunfartShop.snapshot().player.y>=618");page.keyboard.up('ArrowDown')
+   page.keyboard.down('ArrowLeft');page.wait_for_function("FunfartShop.snapshot().near==='collection'");page.keyboard.up('ArrowLeft')
+   page.keyboard.press('e');assert page.locator('#collection-modal').is_visible();page.wait_for_function("FunfartShop.snapshot().paused")
    before=snap(page);page.wait_for_timeout(250);after=snap(page);assert before['time']==after['time'] and before['npcs']==after['npcs']
    page.keyboard.press('Escape');assert not page.locator('#collection-modal').is_visible();page.wait_for_function("!FunfartShop.snapshot().paused")
    assert not errors,errors;record(f'PASS {w}×{h}: room layout, keyboard movement, modal freeze and resume');page.close()
@@ -103,12 +107,15 @@ with sync_playwright() as p:
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(url,wait_until='load');page.wait_for_function("typeof FunfartShop.snapshot==='function'")
   before=snap(page);page.evaluate("window.__pad.axes=[1,0]");page.wait_for_timeout(350);page.evaluate("window.__pad.axes=[0,0]");assert snap(page)['player']['x']>before['player']['x']+20;record('PASS standard gamepad stick movement')
   page.locator('#connect-injected').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Wallet connected")');assert page.locator('#mint-btn').is_enabled()
+  for cabinet in ['expansion-1','expansion-2','expansion-3']:
+   move_to(page,cabinet);assert page.locator('#notice-overlay').is_visible();assert 'Coming soon' in page.locator('#notice-body').inner_text();page.locator('#notice-close').click()
+  assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[0,0];record('PASS three disabled expansion cabinets inspect without reward action')
   move_to(page,'mint');assert page.locator('#panel-mint').is_visible();assert page.evaluate('window.__fixture.mints')==0
   before=snap(page);page.keyboard.down('w');page.wait_for_timeout(250);page.keyboard.up('w');assert before['time']==snap(page)['time'];assert before['player']==snap(page)['player']
   page.evaluate("window.__fixture.delayMs=600");page.locator('#mint-btn').click();page.wait_for_function('document.querySelector("#close-machine").disabled');page.keyboard.press('Escape');assert page.locator('#machine-overlay').is_visible()
   page.wait_for_function('document.querySelector("#status").textContent.includes("Mint confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');assert page.locator('#result-title').inner_text()=='YOU WON: Fixture Prize 1';assert page.evaluate('window.__fixture.mints')==1;assert page.locator('#tx-link').is_visible();closed(page);record('PASS proximity only, explicit mint, pending-close guard, event reward and resume')
-  move_to(page,'redeem');assert page.locator('#panel-redeem').is_visible();page.wait_for_function('!document.querySelector("#redeem-btn").disabled');page.locator('#redeem-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Redemption confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');assert page.evaluate('window.__fixture.redemptions')==1;closed(page);record('PASS redemption overlay and transaction fixture')
-  move_to(page,'burn');assert page.locator('#panel-burn').is_visible();page.locator('#burn-prize-select').select_option('1');page.locator('#burn-amount').fill('2');page.wait_for_function('document.querySelector("#burn-total").textContent==="4 tickets"');page.on('dialog',lambda d:d.accept());page.locator('#burn-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Prize burned and ticket reward")');page.wait_for_function('!document.querySelector("#close-machine").disabled');assert page.evaluate('window.__fixture.lastBurn')==['1','2'];closed(page);record('PASS recycle overlay and transaction fixture')
+  move_to(page,'desk');assert page.locator('#desk-overlay').is_visible();assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[1,0];page.locator('#desk-redeem').click();assert page.locator('#panel-redeem').is_visible();page.locator('#close-machine').click();assert page.locator('#desk-overlay').is_visible();page.locator('#desk-redeem').click();assert page.locator('#panel-redeem').is_visible();page.wait_for_function('!document.querySelector("#redeem-btn").disabled');page.locator('#redeem-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Redemption confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');assert page.evaluate('window.__fixture.redemptions')==1;closed(page);record('PASS redemption overlay and transaction fixture')
+  move_to(page,'desk');assert page.locator('#desk-overlay').is_visible();page.locator('#desk-recycle').click();assert page.locator('#panel-burn').is_visible();page.locator('#burn-prize-select').select_option('1');page.locator('#burn-amount').fill('2');page.wait_for_function('document.querySelector("#burn-total").textContent==="4 tickets"');page.on('dialog',lambda d:d.accept());page.locator('#burn-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Prize burned and ticket reward")');page.wait_for_function('!document.querySelector("#close-machine").disabled');assert page.evaluate('window.__fixture.lastBurn')==['1','2'];closed(page);record('PASS recycle overlay and transaction fixture')
   before=win_claw(page);assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[1,1]
   # Victory chooser must remain visible without page scrolling at phone sizes.
   for width,height in [(320,568),(390,844),(844,390),(1440,900)]:
@@ -162,6 +169,12 @@ with sync_playwright() as p:
   assert page.locator('#stats-mints').inner_text()=='3'
   assert page.locator('#stats-redemptions').inner_text()=='3'
   assert 'Claw Grab' in page.locator('#stats-rows').inner_text() and 'Move to Mint' in page.locator('#stats-rows').inner_text()
+  assert page.locator('#stats-level').inner_text()=='Lv. 2'
+  assert page.locator('#stats-xp').inner_text()=='500 XP'
+  page.locator('#stats-badges').click();page.locator('#badge-filter').select_option('earned')
+  assert 'First Victory' in page.locator('#stats-rows').inner_text()
+  assert 'Arcade Regular' in page.locator('#stats-rows').inner_text()
+  assert 'Collected' in page.locator('#stats-rows').inner_text()
   page.locator('#stats-history').click();page.locator('#stats-filter').select_option('mint')
   assert page.locator('#stats-page').inner_text()=='1–3 of 3'
   assert page.locator('#stats-rows a').count()==3
@@ -170,13 +183,13 @@ with sync_playwright() as p:
    for sel in ['#stats-close','#stats-rows','#stats-filter','#stats-prev','#stats-next']:inframe(page,sel)
    assert page.evaluate("({w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight})")=={'w':width,'h':height}
   assert before['time']==snap(page)['time'] and before['npcs']==snap(page)['npcs']
-  page.locator('#stats-scope').select_option('guest');assert page.locator('#stats-wins').inner_text()=='0'
+  page.locator('#stats-scope').select_option('guest');assert page.locator('#stats-wins').inner_text()=='0' and page.locator('#stats-xp').inner_text()=='0 XP'
   page.locator('#stats-scope').select_option('current');assert page.locator('#stats-wins').inner_text()=='5'
   page.keyboard.press('Escape');page.wait_for_function("!FunfartShop.snapshot().paused")
   record('PASS player journal statistics, filters, responsive pagination, profile scope and pause/resume')
   page.reload(wait_until='load');page.wait_for_function("typeof FunfartShop.snapshot==='function'")
   page.locator('#connect-injected').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Wallet connected")')
-  page.locator('#open-player-stats').click();assert page.locator('#stats-wins').inner_text()=='5' and page.locator('#stats-mints').inner_text()=='3'
+  page.locator('#open-player-stats').click();assert page.locator('#stats-wins').inner_text()=='5' and page.locator('#stats-mints').inner_text()=='3' and page.locator('#stats-level').inner_text()=='Lv. 2'
   page.locator('#stats-close').click();record('PASS journal persists through browser reload and wallet reconnect')
   assert not errors,errors;page.close()
   # Independent no-wallet browser test: play and win without a token gate.
@@ -223,4 +236,4 @@ with sync_playwright() as p:
  page.locator('#redeem-btn').click();page.wait_for_function('document.querySelector("#status").textContent.includes("Redemption confirmed!")');page.wait_for_function('!document.querySelector("#close-machine").disabled');closed(page)
  assert page.evaluate('[window.__fixture.mints,window.__fixture.redemptions]')==[1,1]
  assert not errors,errors;record('PASS opt-in Combo game module loads via registry; shares both unchanged transaction reviews');browser.close()
-(TEST/'results.txt').write_text('\n'.join(result)+'\n');srv.shutdown()
+(TEST/'progression-browser-results.txt').write_text('\n'.join(result)+'\n');srv.shutdown()

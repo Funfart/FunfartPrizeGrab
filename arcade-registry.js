@@ -6,6 +6,22 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 const manifest=[
+ // Reserved expansion slots: replace one record with your own local game.
+ {id:'expansion-1',gameId:'expansion-1',enabled:false,
+  title:'Future Arcade Cabinet 1',label:'COMING SOON',color:'#b6a2cc',
+  x:83,y:105,w:142,h:144,placeholderArt:'cabinet-expansion.png',
+  script:'games/expansion-1.js'
+ },
+ {id:'expansion-2',gameId:'expansion-2',enabled:false,
+  title:'Future Arcade Cabinet 2',label:'COMING SOON',color:'#b6a2cc',
+  x:246,y:105,w:142,h:144,placeholderArt:'cabinet-expansion.png',
+  script:'games/expansion-2.js'
+ },
+ {id:'expansion-3',gameId:'expansion-3',enabled:false,
+  title:'Future Arcade Cabinet 3',label:'COMING SOON',color:'#b6a2cc',
+  x:409,y:105,w:142,h:144,placeholderArt:'cabinet-expansion.png',
+  script:'games/expansion-3.js'
+ },
  {
   id:'claw',gameId:'claw',enabled:true,
   title:'Claw Grab',label:'CLAW GRAB',sub:'Play the claw game',
@@ -29,7 +45,7 @@ const manifest=[
 const slug=/^[a-z0-9][a-z0-9-]{0,50}$/;
 const localScript=/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.js$/;
 const localArt=/^[a-zA-Z0-9_-]+\.(png|webp|jpg|jpeg)$/i;
-const reserved=new Set(['mint','redeem','burn','collection','npc','future']);
+const reserved=new Set(['mint','redeem','burn','collection','desk','npc','future']);
 function browserLoad(path){
  return new Promise((resolve,reject)=>{
   if(!root.document){reject(Error('Module not registered in this environment'));return;}

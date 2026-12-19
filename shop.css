@@ -90,3 +90,14 @@
  #shop-joystick{width:88px;height:88px}#shop-interact{width:75px;height:75px}
  #shop-hint{max-width:calc(100% - 190px)}
 }
+
+/* Dedicated service counter: explicit choice, then the existing review. */
+.exchange-card{width:min(100%,420px);max-height:96dvh;display:grid;gap:12px;padding:20px;background:#271d39;border:1px solid #e7b879;border-radius:18px;box-shadow:0 16px 55px #0008}
+.exchange-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.exchange-header h2{font-size:1.25rem;color:#fff0d5}
+.exchange-card p{font-size:.84rem;color:#d9c8e5;line-height:1.35}
+.exchange-card .exchange-choice{display:grid;justify-items:start;text-align:left;gap:5px;padding:12px;border-color:#9776ba}
+.exchange-choice strong{font-size:.97rem;color:#ffe2af}
+.exchange-choice small{font-size:.74rem;color:#e2d2f2;white-space:normal}
+#desk-close{min-width:38px;min-height:34px;padding:5px 10px}
+@media(max-height:465px){.exchange-card{padding:10px;gap:7px}.exchange-card .exchange-choice{padding:8px}.exchange-header h2{font-size:1.08rem}}

@@ -4,14 +4,13 @@
 const W=1120,H=760,R=15,STEP=20;
 const bounds={left:36,right:1084,top:112,bottom:719};
 const machines=[
- {id:'mint',label:'PRIZE GRAB',title:'Prize Grab',sub:'Random NFT mint',color:'#a8fa58',x:83,y:105,w:142,h:144,action:'mint'},
- {id:'redeem',label:'REDEEM',title:'Prize Redemption',sub:'Trade 10 points',color:'#6edee9',x:246,y:105,w:142,h:144,action:'redeem'},
- {id:'burn',label:'RECYCLE',title:'Prize Recycler',sub:'Burn prizes for tickets',color:'#ffa0c8',x:409,y:105,w:142,h:144,action:'burn'},
  ...Registry.cabinets(),
- {id:'collection',label:'COLLECTION',title:'Collection Counter',sub:'Browse prizes & your NFTs',color:'#6edee9',x:788,y:558,w:250,h:100,action:'collection',side:'above'}
-].map(m=>({...m,ax:m.x+m.w/2,ay:m.side==='above'?m.y-34:m.y+m.h+34,range:73}));
-const obstacles=[...machines.map(m=>({x:m.x+4,y:m.y+46,w:m.w-8,h:m.h-46})),
- {x:84,y:535,w:174,h:82,id:'lounge'}, {x:86,y:650,w:174,h:43,id:'sofa'},
+ {id:'mint',label:'PRIZE GRAB',title:'Prize Grab',sub:'Random NFT mint',color:'#a8fa58',x:36,y:414,w:128,h:140,action:'mint',side:'right'},
+ {id:'collection',label:'COLLECTION',title:'Collection Counter',sub:'Browse prizes & your NFTs',color:'#6edee9',x:100,y:571,w:174,h:70,action:'collection',side:'right'},
+ {id:'desk',label:'REDEEM / RECYCLE',title:'Reward Exchange Desk',sub:'Redeem tickets or recycle NFTs',color:'#ffc174',x:788,y:558,w:250,h:100,action:'desk',side:'above'}
+].map(m=>({...m,ax:m.side==='right'?m.x+m.w+34:m.x+m.w/2,ay:m.side==='above'?m.y-34:m.side==='right'?m.y+m.h*.78:m.y+m.h+34,range:73}));
+const obstacles=[...machines.map(m=>({x:m.x+4,y:m.y+Math.min(46,m.h*.45),w:m.w-8,h:m.h-Math.min(46,m.h*.45)})),
+ {x:86,y:650,w:174,h:43,id:'sofa'},
  {x:36,y:315,w:82,h:92,id:'vending'}, {x:1002,y:333,w:82,h:80,id:'shelf'},
  {x:32,y:117,w:43,h:50,id:'plant'}, {x:1040,y:117,w:44,h:50,id:'plant'}];
 const sprites=[
@@ -24,14 +23,14 @@ const sprites=[
  {id:'rabbit',name:'Punk Rabbit',file:'npc_punk_rabbit.webp',size:90}
 ];
 const patrols=[
- [[180,350],[380,315],[412,445],[162,442]],
+ [[180,350],[380,315],[412,445],[190,442]],
  [[470,325],[645,326],[712,437],[520,452]],
  [[820,330],[962,455],[834,500],[685,440]],
  [[320,515],[420,663],[620,676],[558,533]],
  [[630,532],[748,507],[724,656],[570,655]],
  [[288,441],[317,322],[533,295],[440,476]]
 ];
-const dialogue=['The grabber is looking lively today.','I’m waiting for the next machine to unlock.','Tickets can be traded at the blue machine.','I’m here for the prizes!','Check the collection counter before you leave.','Those new cabinets look promising.'];
+const dialogue=['The grabber is looking lively today.','I’m waiting for the next machine to unlock.','Tickets and recycling are at the reward exchange desk.','I’m here for the prizes!','Check the collection counter before you leave.','Those new cabinets look promising.'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function blocked(x,y,r=R){

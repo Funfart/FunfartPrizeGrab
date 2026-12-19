@@ -2,7 +2,7 @@
 // writes or reward authorization. Server verifies claim receipts independently.
 'use strict';
 const {DatabaseSync}=require('node:sqlite'),crypto=require('node:crypto');
-const Registry=require('../arcade-registry.js');
+const Registry=require('../arcade-registry.js'),Progression=require('../arcade-progression.js');
 const CHAIN=84532,CONTRACT='0xd373e3b1574013c29bbe9286c7968039a8bc0ca5';
 const wallet=v=>typeof v==='string'&&/^0x[0-9a-f]{40}$/i.test(v)?v.toLowerCase():null;
 const hash=v=>typeof v==='string'&&/^0x[0-9a-f]{64}$/i.test(v)?v.toLowerCase():null;
@@ -62,7 +62,8 @@ function createService({dbPath,origin,verifySignature,verifyClaim,clock=Date.now
   let victories=0,mints=0,redemptions=0,tickets=0;
   for(const r of rows){const prop=r.type==='victory'?'victories':r.type==='mint'?'mints':'redemptions';if(r.type==='victory')victories+=r.n;else if(r.type==='mint')mints+=r.n;else {redemptions+=r.n;tickets+=r.spent;}if(r.game){if(!byGame.has(r.game))byGame.set(r.game,{gameId:r.game,title:r.game,victories:0,mints:0,redemptions:0});byGame.get(r.game)[prop]+=r.n;}}
   const history=all('SELECT * FROM events WHERE wallet=? ORDER BY at DESC,event_key DESC LIMIT 1000',w).map(r=>({key:r.event_key,type:r.type,profile:w,at:r.at,source:r.game?{gameId:r.game,title:games.get(r.game)||r.game}:null,...(r.tx?{txHash:r.tx,tokenId:r.token}:{}),...(r.type==='redeem'?{ticketId:r.ticket,ticketsUsed:String(r.used)}:{})}));
-  return {profile:w,victories,mints,redemptions,ticketsUsed:String(tickets),games:[...byGame.values()],history,totalHistory:victories+mints+redemptions,storageAvailable:true,invalidRecords:false};
+  const snapshot={profile:w,victories,mints,redemptions,ticketsUsed:String(tickets),games:[...byGame.values()],history,totalHistory:victories+mints+redemptions,storageAvailable:true,invalidRecords:false};
+  return {...snapshot,progression:Progression.derive(snapshot)};
  }
  function leaderboard(game){
   if(game!=='all'&&!games.has(game))throw fail(400,'Unknown game');

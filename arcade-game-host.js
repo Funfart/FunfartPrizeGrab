@@ -60,14 +60,14 @@ function mount(opts={}){
   drawFrame();
  }
  // Optional observers cannot block gameplay or reward selection.
- function notify(name,event){try{opts[name]?.(event);}catch(e){console.warn('Arcade stats observer failed:',e);}}
+ function notify(name,event){try{return opts[name]?.(event);}catch(e){console.warn('Arcade stats observer failed:',e);}}
  function showWin(){
   cancelFrame();clear();round.phase='won';round.review=null;
-  if(!round.victoryReported){round.victoryReported=true;notify('onVictory',round.lifecycle);}
+  if(!round.victoryReported){round.victoryReported=true;round.progression=notify('onVictory',round.lifecycle);}
   overlay.hidden=false;setChoices(true);restart.disabled=false;setText(restart,'Play again');
   left.disabled=right.disabled=up.disabled=down.disabled=primary.disabled=true;
   const hud=round.driver.hud(round.state)||{};setText(metric,hud.metricValue??0);
-  setText(status,'You won! Choose a reward option; no NFT has been claimed yet.');
+  setText(status,round.progression?.xp?'Victory! +'+round.progression.xp+' XP · Choose a reward option.':'You won! Choose a reward option; no NFT has been claimed yet.');
   setText(note,'No NFT awarded yet. Review the selected transaction before confirming.');
   drawFrame();mint.focus();
  }

@@ -19,7 +19,7 @@ class Target{
 const html=read('index.html'), ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 const els=new Map(ids.map(id=>[id,new Target(id)]));
 const $=id=>{if(!els.has(id))els.set(id,new Target(id));return els.get(id);};
-for(const id of ['machine-overlay','claw-overlay','notice-overlay','stats-overlay'])$(id).hidden=true;
+for(const id of ['machine-overlay','claw-overlay','notice-overlay','stats-overlay','desk-overlay'])$(id).hidden=true;
 for(const id of ['collection-modal','start-screen'])$(id).classList.add('hidden');
 $('world-wallet-hub').parentElement=$('wallet-home');$('world-activity').parentElement=$('activity-home');
 for(const id of ['mint-btn','redeem-btn','burn-btn','claw-reward-mint','claw-reward-redeem','claw-drop','claw-restart','claw-close','close-machine','open-player-stats','stats-close','stats-games','stats-history','stats-prev','stats-next'])$(id).button=true;
@@ -36,6 +36,7 @@ const enabledDemo=[...registryBase.cabinets(),{...registryBase.get('future-b'),i
 root.FunfartArcadeRegistry=registryBase.createRegistry(enabledDemo,async file=>vm.runInContext(read(file),context));
 vm.runInContext(read('claw-ui.js'),context);
 vm.runInContext(read('arcade-game-host.js'),context);
+vm.runInContext(read('arcade-progression.js'),context);
 vm.runInContext(read('arcade-stats.js'),context);
 vm.runInContext(read('arcade-stats-ui.js'),context);
 const f=root.__fixture,ethers=root.ethers,contract=new ethers.Contract();
@@ -190,7 +191,7 @@ function resumed(){assert.equal($('machine-overlay').hidden,true);assert.equal($
  console.log('PASS stats: one victory per completed round, review/cancel/rejection/revert do not inflate rewards; all games and direct station receipts correctly attributed');
  // Actual player stats UI and shell/controller routing (simulated DOM).
  await click('open-player-stats');assert.equal($('stats-overlay').hidden,false);assert.ok(pauseCheck());assert.equal($('app-shell').inert,true);
- assert.equal($('stats-wins').textContent,'7');assert.equal($('stats-mints').textContent,'4');assert.equal($('stats-redemptions').textContent,'4');
+ assert.equal($('stats-wins').textContent,'7');assert.equal($('stats-level').textContent,'Lv. 2');assert.equal($('stats-xp').textContent,'700 XP');assert.equal($('stats-mints').textContent,'4');assert.equal($('stats-redemptions').textContent,'4');
  await click('stats-history');assert.equal($('stats-rows').children.length,4);assert.equal($('stats-page').textContent,'1–4 of 15');
  await $('stats-filter').fire('change',{target:{value:'mint'}});assert.equal($('stats-page').textContent,'1–4 of 4');
  await $('stats-scope').fire('change',{target:{value:'guest'}});assert.equal($('stats-wins').textContent,'1');assert.equal($('stats-mints').textContent,'0');
@@ -235,5 +236,12 @@ function resumed(){assert.equal($('machine-overlay').hidden,true);assert.equal($
  assert.equal(f.mints,feedM+1);assert.equal(f.redemptions,feedR+1);
  const feedStats=stats().games.find(g=>g.gameId==='feed-glutt');assert.equal(feedStats.victories,2);assert.equal(feedStats.mints,1);assert.equal(feedStats.redemptions,1);
  console.log('PASS Feed Glutt actual host controls, losses/wins, existing mint/redeem handlers and per-game journal integration');
- console.log('PASS existing stand-alone mint, redeem and recycle stations remain accessible');
+ const saved=stats().progression.xp,counts=[f.mints,f.redemptions];
+ interact({action:'desk',title:'Reward Exchange Desk'});assert.equal($('desk-overlay').hidden,false);assert.equal(pauseCheck(),true);
+ await click('desk-redeem');review('redeem');assert.equal($('desk-overlay').hidden,true);
+ await click('close-machine');assert.equal($('desk-overlay').hidden,false);assert.equal(pauseCheck(),true);
+ await click('desk-recycle');review('burn');await click('close-machine');assert.equal($('desk-overlay').hidden,false);
+ padUI('back');resumed();
+ assert.deepEqual([f.mints,f.redemptions],counts);assert.equal(stats().progression.xp,saved);
+ console.log('PASS desk choice opens original review, cancel returns to desk, controller back resumes without writes or XP');
 })().catch(e=>{console.error(e);process.exitCode=1;});

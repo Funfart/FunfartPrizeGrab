@@ -32,7 +32,7 @@ function mount(opts){
   const n=s.paused?null:E.near(s);lastNear=n;
   prompt.hidden=!n;act.disabled=!n;
   if(!n)return;
-  promptName.textContent=n.title;promptText.textContent=(n.action==='npc'?'Talk':'Interact')+' · E / A';
+  promptName.textContent=n.title;promptText.textContent=(n.action==='npc'?'Talk':n.action==='desk'?'Exchange':n.action==='collection'?'Browse':n.action==='mint'?'Mint review':n.action==='future'?'Inspect':'Play')+' · E / A';
   act.textContent=n.action==='npc'?'Talk':'Interact';
   const at=screen({x:n.ax,y:n.ay});
   const w=Math.min(190,cw-20);
